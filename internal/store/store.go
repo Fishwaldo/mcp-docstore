@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -79,6 +80,8 @@ func Open(driver, dsn string, opts ...Option) (*Store, error) {
 			_ = db.Close()
 			return nil, err
 		}
+	} else {
+		limitConnAge(db)
 	}
 	drv := entsql.OpenDB(entD, db)
 	s := &Store{client: ent.NewClient(ent.Driver(drv)), retention: 10}
@@ -86,6 +89,23 @@ func Open(driver, dsn string, opts ...Option) (*Store, error) {
 		o(s)
 	}
 	return s, nil
+}
+
+// Pool limits for a networked database server. The server, or a NAT or proxy between it and
+// us, drops a connection that has sat idle for a while without telling the pool. The next
+// query on it then fails with "broken pipe" or "connection reset by peer" and is retried on a
+// fresh connection, which can stall a request past its caller's deadline. Retiring idle and
+// old connections early means the pool rarely holds one that has already been dropped.
+const (
+	maxConnIdleTime = time.Minute
+	maxConnLifetime = 5 * time.Minute
+)
+
+// limitConnAge applies the pool limits to a mysql or postgres pool. sqlite is left alone: an
+// in-memory sqlite database lives only as long as one of its connections stays open.
+func limitConnAge(db *sql.DB) {
+	db.SetConnMaxIdleTime(maxConnIdleTime)
+	db.SetConnMaxLifetime(maxConnLifetime)
 }
 
 // assertForeignKeysEnabled fails fast when the sqlite connection has foreign keys off.

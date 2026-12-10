@@ -91,8 +91,9 @@ func (s *Store) DeleteToken(ctx context.Context, key string) error {
 }
 
 // SaveUserInfo upserts the cached OIDC userinfo claims for a user, encrypting the serialized
-// JSON before it is written to the info_json column and refreshing its expiry to
-// now+providerTokenTTL on every save.
+// JSON before it is written to the info_json column. Its expiry becomes now+providerTokenTTL,
+// or stays where it was when that is later: extendUserInfo may already have pushed it out to
+// cover one of the user's refresh tokens, and a fresh login must not cut that session short.
 func (s *Store) SaveUserInfo(ctx context.Context, userID string, info *storage.UserInfo) error {
 	if userID == "" {
 		return errors.New("userID cannot be empty")
@@ -114,6 +115,9 @@ func (s *Store) SaveUserInfo(ctx context.Context, userID string, info *storage.U
 	existing, err := s.client.OAuthUserInfo.Query().Where(oauthuserinfo.UserID(userID)).Only(ctx)
 	switch {
 	case err == nil:
+		if existing.ExpiresAt.After(expiresAt) {
+			expiresAt = existing.ExpiresAt
+		}
 		return existing.Update().
 			SetInfoJSON(encoded).
 			SetExpiresAt(expiresAt).
@@ -166,13 +170,34 @@ func (s *Store) SaveRefreshToken(ctx context.Context, refreshToken, userID strin
 	if userID == "" {
 		return errors.New("userID cannot be empty")
 	}
-	return s.client.OAuthRefreshToken.Create().
+	if err := s.client.OAuthRefreshToken.Create().
 		SetTokenHash(hashToken(refreshToken)).
 		SetUserID(userID).
 		SetClientID("").
 		SetFamilyID("").
 		SetGeneration(0).
 		SetExpiresAt(expiresAt).
+		Exec(ctx); err != nil {
+		return err
+	}
+	return s.extendUserInfo(ctx, userID, expiresAt)
+}
+
+// extendUserInfo pushes the expiry of userID's cached userinfo out to until, if it is earlier.
+// Every access token minted on a refresh takes its email and groups claims from that row, but
+// only a full login re-saves it; refreshes merely rotate the refresh token. Each refresh-token
+// save calls this so the row outlives every refresh token the user holds. Otherwise
+// DeleteExpired removes it providerTokenTTL after login, while the session is still refreshing,
+// and every later access token is minted without an email, which no tenant can resolve. A user
+// with no cached userinfo is left alone, and a row with no expiry is never given one.
+func (s *Store) extendUserInfo(ctx context.Context, userID string, until time.Time) error {
+	return s.client.OAuthUserInfo.Update().
+		Where(
+			oauthuserinfo.UserID(userID),
+			oauthuserinfo.ExpiresAtNEQ(time.Time{}),
+			oauthuserinfo.ExpiresAtLT(until),
+		).
+		SetExpiresAt(until).
 		Exec(ctx)
 }
 

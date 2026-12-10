@@ -57,7 +57,11 @@ func (s *Store) SaveRefreshTokenWithFamily(ctx context.Context, refreshToken, us
 		return err
 	}
 
-	return s.upsertRefreshTokenFamilyMetadata(ctx, hash, userID, clientID, familyID, expiresAt)
+	if err := s.upsertRefreshTokenFamilyMetadata(ctx, hash, userID, clientID, familyID, expiresAt); err != nil {
+		return err
+	}
+
+	return s.extendUserInfo(ctx, userID, expiresAt)
 }
 
 // upsertRefreshFamily creates or updates the OAuthRefreshFamily row for familyID, advancing its
