@@ -182,7 +182,11 @@ func Run(ctx context.Context, args []string, logger *slog.Logger) error {
 	)
 	streamable := sdkmcp.NewStreamableHTTPHandler(
 		func(*http.Request) *sdkmcp.Server { return mcpServer },
-		&sdkmcp.StreamableHTTPOptions{SessionTimeout: cfg.SessionTimeout, Logger: logger},
+		&sdkmcp.StreamableHTTPOptions{
+			SessionTimeout:      cfg.SessionTimeout,
+			Logger:              logger,
+			MaxRequestBodyBytes: cfg.MaxRequestBytes,
+		},
 	)
 
 	mux := http.NewServeMux()
