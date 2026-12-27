@@ -63,7 +63,7 @@ jobs:
             echo "::notice::CLAUDE_CODE_OAUTH_TOKEN not set — keeping auto-generated release notes."
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.gate.outputs.enabled == 'true'
         with:
           ref: ${{ steps.resolve.outputs.tag }}
