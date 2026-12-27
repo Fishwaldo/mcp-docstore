@@ -67,7 +67,7 @@ export default function TagEditor({
         className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
       />
       {suggestions.length > 0 && (
-        <ul className="mt-1 rounded-md border border-border bg-popover shadow-sm">
+        <ul className="mt-1 rounded-md border border-border bg-popover shadow-xs">
           {suggestions.map((tag) => (
             <li key={tag}>
               <button

@@ -185,7 +185,7 @@ export default function ProjectTree() {
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             placeholder="Search docs…"
-            className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
           />
         </form>
         <Link
