@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stage 1: build the web SPA
-FROM node:22 AS web
+FROM node:26 AS web
 WORKDIR /src
 COPY web/ ./web/
 WORKDIR /src/web
