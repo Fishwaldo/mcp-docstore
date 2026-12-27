@@ -27,11 +27,22 @@ updates:
       prefix: chore
       include: scope
     groups:
+      # React's packages and types only install when their majors match.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
       web-minor-patch:
         update-types: [minor, patch]
+      # Kept apart so a dev tool's major bump can't block fixes to shipped code.
       web-security:
         applies-to: security-updates
-        patterns: ["*"]
+        dependency-type: production
+      web-dev-security:
+        applies-to: security-updates
+        dependency-type: development
 
   - package-ecosystem: github-actions
     directory: /
