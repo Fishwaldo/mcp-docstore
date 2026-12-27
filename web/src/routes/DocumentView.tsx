@@ -173,7 +173,7 @@ export default function DocumentView() {
         {mode === "view" ? (
           <>
             <div className="flex items-center justify-between gap-4 mb-6">
-              <h1 className="text-2xl font-bold text-foreground break-words">{doc.title}</h1>
+              <h1 className="text-2xl font-bold text-foreground wrap-break-word">{doc.title}</h1>
               {canEdit && (
                 <button
                   type="button"
@@ -185,13 +185,13 @@ export default function DocumentView() {
               )}
             </div>
             <div
-              className="prose prose-sm dark:prose-invert max-w-none break-words"
+              className="prose prose-sm dark:prose-invert max-w-none wrap-break-word"
               dangerouslySetInnerHTML={{ __html: doc.body_html }}
             />
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-foreground mb-6 break-words">{doc.title}</h1>
+            <h1 className="text-2xl font-bold text-foreground mb-6 wrap-break-word">{doc.title}</h1>
             <MarkdownEditor markdown={body} onChange={setBody} />
           </>
         )}
@@ -216,7 +216,7 @@ export default function DocumentView() {
                   />
                 </button>
                 {overviewOpen && (
-                  <p className="text-sm text-foreground break-words">{doc.overview}</p>
+                  <p className="text-sm text-foreground wrap-break-word">{doc.overview}</p>
                 )}
               </section>
             )}

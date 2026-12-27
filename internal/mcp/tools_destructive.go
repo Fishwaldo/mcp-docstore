@@ -51,8 +51,8 @@ func (r *registrar) registerDestructiveTools(srv *sdk.Server) {
 			if err != nil {
 				return nil, deletedOut{}, toolErr(err)
 			}
-			if err := confirm(ctx, req, fmt.Sprintf("Delete document %q? This cannot be undone.", d.Title), in.Confirm); err != nil {
-				return nil, deletedOut{}, err
+			if prompt, err := confirm(req, fmt.Sprintf("Delete document %q? This cannot be undone.", d.Title), in.Confirm); prompt != nil || err != nil {
+				return prompt, deletedOut{}, err
 			}
 			if err := r.svc.DeleteDocument(ctx, id, docID); err != nil {
 				return nil, deletedOut{}, toolErr(err)
@@ -81,8 +81,8 @@ func (r *registrar) registerDestructiveTools(srv *sdk.Server) {
 			if err != nil {
 				return nil, deletedOut{}, toolErr(err)
 			}
-			if err := confirm(ctx, req, fmt.Sprintf("Delete project %q and its %d document(s)? This cannot be undone.", p.Name, len(docs)), in.Confirm); err != nil {
-				return nil, deletedOut{}, err
+			if prompt, err := confirm(req, fmt.Sprintf("Delete project %q and its %d document(s)? This cannot be undone.", p.Name, len(docs)), in.Confirm); prompt != nil || err != nil {
+				return prompt, deletedOut{}, err
 			}
 			if err := r.svc.DeleteProject(ctx, id, pid); err != nil {
 				return nil, deletedOut{}, toolErr(err)
@@ -116,8 +116,8 @@ func (r *registrar) registerDestructiveTools(srv *sdk.Server) {
 			if err != nil {
 				return nil, documentOut{}, toolErr(err)
 			}
-			if err := confirm(ctx, req, fmt.Sprintf("Restore version %d (%q) over the current content (scope=%s)?", in.Version, snap.Comment, scope), in.Confirm); err != nil {
-				return nil, documentOut{}, err
+			if prompt, err := confirm(req, fmt.Sprintf("Restore version %d (%q) over the current content (scope=%s)?", in.Version, snap.Comment, scope), in.Confirm); prompt != nil || err != nil {
+				return prompt, documentOut{}, err
 			}
 			d, err := r.svc.RestoreSnapshot(ctx, id, docID, in.Version, in.BaseVersion, scope, in.Comment)
 			if err != nil {
