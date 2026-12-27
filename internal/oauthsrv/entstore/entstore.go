@@ -30,7 +30,8 @@ type Store struct {
 // Store implements the full mcp-oauth storage.Combined interface (TokenStore, ClientStore,
 // and FlowStore), plus the optional ClientIPTracker, RefreshTokenFamilyStore,
 // RefreshTokenFamilyByIDStore, RevokedTokenStore, TokenRevocationStore, TokenMetadataStore,
-// and TokenMetadataGetter extensions.
+// TokenMetadataGetter, ProviderRefreshLockStore, ConsentStore, AuthorizationStateConsumer,
+// ClientRevocationStore, and ClientRegistrationUpdater extensions.
 var (
 	_ storage.Combined                    = (*Store)(nil)
 	_ storage.ClientIPTracker             = (*Store)(nil)
@@ -40,6 +41,11 @@ var (
 	_ storage.TokenRevocationStore        = (*Store)(nil)
 	_ storage.TokenMetadataStore          = (*Store)(nil)
 	_ storage.TokenMetadataGetter         = (*Store)(nil)
+	_ storage.ProviderRefreshLockStore    = (*Store)(nil)
+	_ storage.ConsentStore                = (*Store)(nil)
+	_ storage.AuthorizationStateConsumer  = (*Store)(nil)
+	_ storage.ClientRevocationStore       = (*Store)(nil)
+	_ storage.ClientRegistrationUpdater   = (*Store)(nil)
 )
 
 // New constructs a Store over the given ent client. enc encrypts sensitive token fields at

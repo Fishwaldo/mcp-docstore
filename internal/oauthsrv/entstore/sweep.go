@@ -9,6 +9,8 @@ import (
 
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthauthcode"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthauthstate"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthpendingconsent"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthproviderrefreshlock"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthprovidertoken"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrefreshfamily"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrefreshtoken"
@@ -25,7 +27,8 @@ const revokedFamilyRetention = 30 * 24 * time.Hour
 
 // DeleteExpired removes every row whose expires_at is non-zero and before now, across every
 // OAuth AS table that carries an expiry: authorization states, authorization codes, cached
-// provider tokens, cached userinfo, refresh tokens, revoked JTIs, and token metadata. It also
+// provider tokens, cached userinfo, refresh tokens, revoked JTIs, token metadata, pending
+// consents, and provider refresh locks. It also
 // removes OAuthRefreshFamily rows revoked more than revokedFamilyRetention ago, per the
 // retention policy on RevokeRefreshTokenFamily's forensics rationale. It returns the total
 // number of rows removed across all tables, for a periodic sweeper caller to log or expose
@@ -86,6 +89,22 @@ func (s *Store) DeleteExpired(ctx context.Context, now time.Time) (int, error) {
 	// ExpiresAtNEQ(zero) check the required-field tables above use.
 	n, err = s.client.OAuthTokenMetadata.Delete().
 		Where(oauthtokenmetadata.ExpiresAtNotNil(), oauthtokenmetadata.ExpiresAtLT(now)).
+		Exec(ctx)
+	if err != nil {
+		return total, err
+	}
+	total += n
+
+	n, err = s.client.OAuthPendingConsent.Delete().
+		Where(oauthpendingconsent.ExpiresAtLT(now)).
+		Exec(ctx)
+	if err != nil {
+		return total, err
+	}
+	total += n
+
+	n, err = s.client.OAuthProviderRefreshLock.Delete().
+		Where(oauthproviderrefreshlock.ExpiresAtLT(now)).
 		Exec(ctx)
 	if err != nil {
 		return total, err

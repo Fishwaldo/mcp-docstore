@@ -106,6 +106,7 @@ var (
 		{Name: "provider_token", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "used", Type: field.TypeBool, Default: false},
+		{Name: "identity_only", Type: field.TypeBool, Default: false},
 	}
 	// OauthAuthCodesTable holds the schema information for the "oauth_auth_codes" table.
 	OauthAuthCodesTable = &schema.Table{
@@ -135,6 +136,11 @@ var (
 		{Name: "provider_state", Type: field.TypeString, Unique: true},
 		{Name: "provider_code_verifier", Type: field.TypeString},
 		{Name: "nonce", Type: field.TypeString, Nullable: true},
+		{Name: "browser_binding", Type: field.TypeString, Nullable: true},
+		{Name: "consent_approved", Type: field.TypeBool, Default: false},
+		{Name: "upstream_scopes", Type: field.TypeJSON, Nullable: true},
+		{Name: "prompt", Type: field.TypeString, Nullable: true},
+		{Name: "identity_only", Type: field.TypeBool, Default: false},
 		{Name: "expires_at", Type: field.TypeTime},
 	}
 	// OauthAuthStatesTable holds the schema information for the "oauth_auth_states" table.
@@ -146,7 +152,7 @@ var (
 			{
 				Name:    "oauthauthstate_expires_at",
 				Unique:  false,
-				Columns: []*schema.Column{OauthAuthStatesColumns[13]},
+				Columns: []*schema.Column{OauthAuthStatesColumns[18]},
 			},
 		},
 	}
@@ -156,9 +162,12 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "client_id", Type: field.TypeString, Unique: true},
 		{Name: "client_secret_hash", Type: field.TypeString},
+		{Name: "client_secret_encrypted", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "client_type", Type: field.TypeString},
 		{Name: "redirect_uris", Type: field.TypeJSON},
 		{Name: "token_endpoint_auth_method", Type: field.TypeString},
+		{Name: "token_endpoint_auth_signing_alg", Type: field.TypeString, Nullable: true},
+		{Name: "jwks", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "grant_types", Type: field.TypeJSON},
 		{Name: "response_types", Type: field.TypeJSON},
 		{Name: "client_name", Type: field.TypeString},
@@ -176,7 +185,7 @@ var (
 			{
 				Name:    "oauthclient_registration_ip",
 				Unique:  false,
-				Columns: []*schema.Column{OauthClientsColumns[12]},
+				Columns: []*schema.Column{OauthClientsColumns[15]},
 			},
 		},
 	}
@@ -216,6 +225,55 @@ var (
 		Name:       "oauth_keys",
 		Columns:    OauthKeysColumns,
 		PrimaryKey: []*schema.Column{OauthKeysColumns[0]},
+	}
+	// OauthPendingConsentsColumns holds the columns for the "oauth_pending_consents" table.
+	OauthPendingConsentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "browser_id", Type: field.TypeString},
+		{Name: "consent_id", Type: field.TypeString},
+		{Name: "data", Type: field.TypeBytes, Size: 1048576},
+		{Name: "size", Type: field.TypeInt},
+		{Name: "expires_at", Type: field.TypeTime},
+	}
+	// OauthPendingConsentsTable holds the schema information for the "oauth_pending_consents" table.
+	OauthPendingConsentsTable = &schema.Table{
+		Name:       "oauth_pending_consents",
+		Columns:    OauthPendingConsentsColumns,
+		PrimaryKey: []*schema.Column{OauthPendingConsentsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "oauthpendingconsent_browser_id_consent_id",
+				Unique:  true,
+				Columns: []*schema.Column{OauthPendingConsentsColumns[2], OauthPendingConsentsColumns[3]},
+			},
+			{
+				Name:    "oauthpendingconsent_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{OauthPendingConsentsColumns[6]},
+			},
+		},
+	}
+	// OauthProviderRefreshLocksColumns holds the columns for the "oauth_provider_refresh_locks" table.
+	OauthProviderRefreshLocksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "lock_key", Type: field.TypeString, Unique: true},
+		{Name: "lock_value", Type: field.TypeString},
+		{Name: "expires_at", Type: field.TypeTime},
+	}
+	// OauthProviderRefreshLocksTable holds the schema information for the "oauth_provider_refresh_locks" table.
+	OauthProviderRefreshLocksTable = &schema.Table{
+		Name:       "oauth_provider_refresh_locks",
+		Columns:    OauthProviderRefreshLocksColumns,
+		PrimaryKey: []*schema.Column{OauthProviderRefreshLocksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "oauthproviderrefreshlock_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{OauthProviderRefreshLocksColumns[4]},
+			},
+		},
 	}
 	// OauthProviderTokensColumns holds the columns for the "oauth_provider_tokens" table.
 	OauthProviderTokensColumns = []*schema.Column{
@@ -297,6 +355,18 @@ var (
 				Columns: []*schema.Column{OauthRefreshTokensColumns[7]},
 			},
 		},
+	}
+	// OauthRetiredClientsColumns holds the columns for the "oauth_retired_clients" table.
+	OauthRetiredClientsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "client_id", Type: field.TypeString, Unique: true},
+	}
+	// OauthRetiredClientsTable holds the schema information for the "oauth_retired_clients" table.
+	OauthRetiredClientsTable = &schema.Table{
+		Name:       "oauth_retired_clients",
+		Columns:    OauthRetiredClientsColumns,
+		PrimaryKey: []*schema.Column{OauthRetiredClientsColumns[0]},
 	}
 	// OauthRevokedJtIsColumns holds the columns for the "oauth_revoked_jt_is" table.
 	OauthRevokedJtIsColumns = []*schema.Column{
@@ -539,9 +609,12 @@ var (
 		OauthClientsTable,
 		OauthConsentsTable,
 		OauthKeysTable,
+		OauthPendingConsentsTable,
+		OauthProviderRefreshLocksTable,
 		OauthProviderTokensTable,
 		OauthRefreshFamiliesTable,
 		OauthRefreshTokensTable,
+		OauthRetiredClientsTable,
 		OauthRevokedJtIsTable,
 		OauthTokenMetadataTable,
 		OauthUserInfosTable,

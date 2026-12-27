@@ -98,9 +98,16 @@ func TestDeleteExpired(t *testing.T) {
 		SetFamilyID("family-active").SetUserID("u").SetClientID("c").SetGeneration(1).
 		SetIssuedAt(now.Add(-60*24*time.Hour)).Exec(ctx))
 
+	for id, expiry := range map[string]time.Time{"expired": past, "live": future} {
+		require.NoError(t, client.OAuthPendingConsent.Create().
+			SetBrowserID("b").SetConsentID(id).SetData([]byte("x")).SetSize(1).SetExpiresAt(expiry).Exec(ctx))
+		require.NoError(t, client.OAuthProviderRefreshLock.Create().
+			SetLockKey(id).SetLockValue("v").SetExpiresAt(expiry).Exec(ctx))
+	}
+
 	n, err := store.DeleteExpired(ctx, now)
 	require.NoError(t, err)
-	require.Equal(t, 8, n, "7 expired rows across the swept tables + 1 aged-out revoked family")
+	require.Equal(t, 10, n, "9 expired rows across the swept tables + 1 aged-out revoked family")
 
 	// Expired/aged-out rows are gone.
 	require.False(t, client.OAuthAuthState.Query().Where(oauthauthstate.StateID("state-expired")).ExistX(ctx))
@@ -114,6 +121,8 @@ func TestDeleteExpired(t *testing.T) {
 	require.True(t, ent.IsNotFound(err))
 
 	// Live/kept rows remain.
+	require.Equal(t, "live", client.OAuthPendingConsent.Query().OnlyX(ctx).ConsentID)
+	require.Equal(t, "live", client.OAuthProviderRefreshLock.Query().OnlyX(ctx).LockKey)
 	require.True(t, client.OAuthAuthState.Query().Where(oauthauthstate.StateID("state-live")).ExistX(ctx))
 	require.True(t, client.OAuthAuthCode.Query().Where(oauthauthcode.Code("code-live")).ExistX(ctx))
 	require.True(t, client.OAuthProviderToken.Query().Where(oauthprovidertoken.UserID("user-pt-live")).ExistX(ctx))

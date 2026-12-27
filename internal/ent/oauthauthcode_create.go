@@ -163,6 +163,20 @@ func (_c *OAuthAuthCodeCreate) SetNillableUsed(v *bool) *OAuthAuthCodeCreate {
 	return _c
 }
 
+// SetIdentityOnly sets the "identity_only" field.
+func (_c *OAuthAuthCodeCreate) SetIdentityOnly(v bool) *OAuthAuthCodeCreate {
+	_c.mutation.SetIdentityOnly(v)
+	return _c
+}
+
+// SetNillableIdentityOnly sets the "identity_only" field if the given value is not nil.
+func (_c *OAuthAuthCodeCreate) SetNillableIdentityOnly(v *bool) *OAuthAuthCodeCreate {
+	if v != nil {
+		_c.SetIdentityOnly(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *OAuthAuthCodeCreate) SetID(v uuid.UUID) *OAuthAuthCodeCreate {
 	_c.mutation.SetID(v)
@@ -220,6 +234,10 @@ func (_c *OAuthAuthCodeCreate) defaults() {
 		v := oauthauthcode.DefaultUsed
 		_c.mutation.SetUsed(v)
 	}
+	if _, ok := _c.mutation.IdentityOnly(); !ok {
+		v := oauthauthcode.DefaultIdentityOnly
+		_c.mutation.SetIdentityOnly(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := oauthauthcode.DefaultID()
 		_c.mutation.SetID(v)
@@ -268,6 +286,9 @@ func (_c *OAuthAuthCodeCreate) check() error {
 	}
 	if _, ok := _c.mutation.Used(); !ok {
 		return &ValidationError{Name: "used", err: errors.New(`ent: missing required field "OAuthAuthCode.used"`)}
+	}
+	if _, ok := _c.mutation.IdentityOnly(); !ok {
+		return &ValidationError{Name: "identity_only", err: errors.New(`ent: missing required field "OAuthAuthCode.identity_only"`)}
 	}
 	return nil
 }
@@ -355,6 +376,10 @@ func (_c *OAuthAuthCodeCreate) createSpec() (*OAuthAuthCode, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Used(); ok {
 		_spec.SetField(oauthauthcode.FieldUsed, field.TypeBool, value)
 		_node.Used = value
+	}
+	if value, ok := _c.mutation.IdentityOnly(); ok {
+		_spec.SetField(oauthauthcode.FieldIdentityOnly, field.TypeBool, value)
+		_node.IdentityOnly = value
 	}
 	return _node, _spec
 }

@@ -26,12 +26,18 @@ type Tx struct {
 	OAuthConsent *OAuthConsentClient
 	// OAuthKey is the client for interacting with the OAuthKey builders.
 	OAuthKey *OAuthKeyClient
+	// OAuthPendingConsent is the client for interacting with the OAuthPendingConsent builders.
+	OAuthPendingConsent *OAuthPendingConsentClient
+	// OAuthProviderRefreshLock is the client for interacting with the OAuthProviderRefreshLock builders.
+	OAuthProviderRefreshLock *OAuthProviderRefreshLockClient
 	// OAuthProviderToken is the client for interacting with the OAuthProviderToken builders.
 	OAuthProviderToken *OAuthProviderTokenClient
 	// OAuthRefreshFamily is the client for interacting with the OAuthRefreshFamily builders.
 	OAuthRefreshFamily *OAuthRefreshFamilyClient
 	// OAuthRefreshToken is the client for interacting with the OAuthRefreshToken builders.
 	OAuthRefreshToken *OAuthRefreshTokenClient
+	// OAuthRetiredClient is the client for interacting with the OAuthRetiredClient builders.
+	OAuthRetiredClient *OAuthRetiredClientClient
 	// OAuthRevokedJTI is the client for interacting with the OAuthRevokedJTI builders.
 	OAuthRevokedJTI *OAuthRevokedJTIClient
 	// OAuthTokenMetadata is the client for interacting with the OAuthTokenMetadata builders.
@@ -186,9 +192,12 @@ func (tx *Tx) init() {
 	tx.OAuthClient = NewOAuthClientClient(tx.config)
 	tx.OAuthConsent = NewOAuthConsentClient(tx.config)
 	tx.OAuthKey = NewOAuthKeyClient(tx.config)
+	tx.OAuthPendingConsent = NewOAuthPendingConsentClient(tx.config)
+	tx.OAuthProviderRefreshLock = NewOAuthProviderRefreshLockClient(tx.config)
 	tx.OAuthProviderToken = NewOAuthProviderTokenClient(tx.config)
 	tx.OAuthRefreshFamily = NewOAuthRefreshFamilyClient(tx.config)
 	tx.OAuthRefreshToken = NewOAuthRefreshTokenClient(tx.config)
+	tx.OAuthRetiredClient = NewOAuthRetiredClientClient(tx.config)
 	tx.OAuthRevokedJTI = NewOAuthRevokedJTIClient(tx.config)
 	tx.OAuthTokenMetadata = NewOAuthTokenMetadataClient(tx.config)
 	tx.OAuthUserInfo = NewOAuthUserInfoClient(tx.config)

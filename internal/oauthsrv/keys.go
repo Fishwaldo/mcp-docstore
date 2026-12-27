@@ -25,16 +25,16 @@ import (
 
 // HKDF info strings identify each secret derived from the stored master secret. They are
 // fixed forever: changing one would silently rotate that secret (invalidating every
-// encrypted row or consent cookie signed with the old value) on every existing deployment's
-// next boot.
+// encrypted row) on every existing deployment's next boot.
 //
 // "docstore-bff-client-secret-v1" was retired along with the confidential BFF client secret
 // it derived (the web SPA is now a public PKCE client with no secret) and must never be
 // reused for a new purpose: a deployment upgrading through the version that still derived it
 // would otherwise have that old secret's value handed to whatever new thing reuses the string.
+// "docstore-consent-hmac-v1" is retired on the same terms: it signed the cookies of our own
+// consent page, which the mcp-oauth library's page replaced.
 const (
 	hkdfInfoEncryptionKey = "docstore-oauth-at-rest-v1"
-	hkdfInfoConsentKey    = "docstore-consent-hmac-v1"
 )
 
 const (
@@ -45,15 +45,13 @@ const (
 )
 
 // KeyMaterial is the server's persistent cryptographic root, loaded from (or created in) the
-// database on boot. Everything else — token signing, at-rest encryption, consent-cookie
-// signing — is the stored EC key or an HKDF derivation of the stored master secret, so a
+// database on boot. Everything else — token signing, at-rest encryption — is the stored EC key or an HKDF derivation of the stored master secret, so a
 // fresh database bootstraps itself and every replica sharing the database agrees on all
 // derived values.
 type KeyMaterial struct {
 	Signer        *ecdsa.PrivateKey // ES256 access-token signing key
 	KID           string            // stable JWK kid (random hex, generated once)
 	EncryptionKey []byte            // 32 bytes — entstore at-rest encryption
-	ConsentKey    []byte            // 32 bytes — consent cookie HMAC
 }
 
 // LoadOrCreateKeyMaterial returns the persisted key material, creating and storing it on
@@ -134,16 +132,11 @@ func keyMaterialFromRow(row *ent.OAuthKey) (*KeyMaterial, error) {
 	if err != nil {
 		return nil, fmt.Errorf("derive encryption key: %w", err)
 	}
-	consentKey, err := deriveKey(master, hkdfInfoConsentKey)
-	if err != nil {
-		return nil, fmt.Errorf("derive consent key: %w", err)
-	}
 
 	return &KeyMaterial{
 		Signer:        signer,
 		KID:           row.Kid,
 		EncryptionKey: encryptionKey,
-		ConsentKey:    consentKey,
 	}, nil
 }
 

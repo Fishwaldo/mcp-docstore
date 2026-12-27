@@ -120,6 +120,11 @@ func Used(v bool) predicate.OAuthAuthCode {
 	return predicate.OAuthAuthCode(sql.FieldEQ(FieldUsed, v))
 }
 
+// IdentityOnly applies equality check predicate on the "identity_only" field. It's identical to IdentityOnlyEQ.
+func IdentityOnly(v bool) predicate.OAuthAuthCode {
+	return predicate.OAuthAuthCode(sql.FieldEQ(FieldIdentityOnly, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.OAuthAuthCode {
 	return predicate.OAuthAuthCode(sql.FieldEQ(FieldCreatedAt, v))
@@ -918,6 +923,16 @@ func UsedEQ(v bool) predicate.OAuthAuthCode {
 // UsedNEQ applies the NEQ predicate on the "used" field.
 func UsedNEQ(v bool) predicate.OAuthAuthCode {
 	return predicate.OAuthAuthCode(sql.FieldNEQ(FieldUsed, v))
+}
+
+// IdentityOnlyEQ applies the EQ predicate on the "identity_only" field.
+func IdentityOnlyEQ(v bool) predicate.OAuthAuthCode {
+	return predicate.OAuthAuthCode(sql.FieldEQ(FieldIdentityOnly, v))
+}
+
+// IdentityOnlyNEQ applies the NEQ predicate on the "identity_only" field.
+func IdentityOnlyNEQ(v bool) predicate.OAuthAuthCode {
+	return predicate.OAuthAuthCode(sql.FieldNEQ(FieldIdentityOnly, v))
 }
 
 // And groups predicates with the AND operator between them.

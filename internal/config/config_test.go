@@ -769,22 +769,9 @@ web:
 	require.True(t, cfg.Web.Enabled)
 }
 
-// TestOAuthCookieSecureDefaultsTrue asserts oauth.cookie_secure defaults to true (a pointer,
-// so absence is distinguishable from an explicit false) when the oauth: block doesn't set it.
-func TestOAuthCookieSecureDefaultsTrue(t *testing.T) {
-	path := writeTemp(t, `
-public_url: "https://docs.example.com"
-bleve_index_path: "/tmp/idx.bleve"
-database: {driver: sqlite, dsn: "x"}
-oidc: {issuer: "https://idp.example.com", client_id: "test-client", client_secret: "test-secret"}
-`)
-	cfg, err := Load(path)
-	require.NoError(t, err)
-	require.NotNil(t, cfg.OAuth.CookieSecure)
-	require.True(t, *cfg.OAuth.CookieSecure)
-}
-
-func TestOAuthCookieSecureExplicitFalse(t *testing.T) {
+// TestOAuthRemovedCookieSecureIsIgnored asserts a config written for an earlier version, which
+// still sets oauth.cookie_secure, keeps loading.
+func TestOAuthRemovedCookieSecureIsIgnored(t *testing.T) {
 	path := writeTemp(t, `
 public_url: "https://docs.example.com"
 bleve_index_path: "/tmp/idx.bleve"
@@ -793,10 +780,8 @@ oidc: {issuer: "https://idp.example.com", client_id: "test-client", client_secre
 oauth:
   cookie_secure: false
 `)
-	cfg, err := Load(path)
+	_, err := Load(path)
 	require.NoError(t, err)
-	require.NotNil(t, cfg.OAuth.CookieSecure)
-	require.False(t, *cfg.OAuth.CookieSecure)
 }
 
 // TestOAuthSweepIntervalDefault asserts oauth.sweep_interval defaults to 1h when unset.

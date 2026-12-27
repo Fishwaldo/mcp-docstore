@@ -15,18 +15,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/giantswarm/mcp-oauth/server"
 	"github.com/giantswarm/mcp-oauth/storage"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 )
 
-// csrfFieldRE extracts the CSRF token rendered into the consent page's hidden form field.
-var csrfFieldRE = regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`)
+// consentIDFieldRE extracts the pending request's ID from the consent page's hidden form field.
+var consentIDFieldRE = regexp.MustCompile(`name="consent_id" value="([A-Za-z0-9_-]+)"`)
 
-// getConsentPage performs the consent GET for query and returns the ds_oauth_csrf cookie the
-// server set plus the CSRF token it rendered into the form — the exact pair a real browser
-// would submit. It asserts the response is in fact the consent page.
-func getConsentPage(t *testing.T, client *http.Client, baseURL, query string) (*http.Cookie, string) {
+// getConsentPage requests authorization for query and returns the browser cookies and the consent
+// ID a real browser would submit with its answer.
+func getConsentPage(t *testing.T, client *http.Client, baseURL, query string) (cookies []*http.Cookie, consentID string) {
 	t.Helper()
 	resp, err := client.Get(baseURL + "/oauth/authorize?" + query)
 	require.NoError(t, err)
@@ -34,19 +34,30 @@ func getConsentPage(t *testing.T, client *http.Client, baseURL, query string) (*
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, resp.StatusCode)
-	require.Contains(t, string(body), consentFormMarker)
+	require.NotEmpty(t, resp.Cookies())
 
-	var csrfCookie *http.Cookie
-	for _, c := range resp.Cookies() {
-		if c.Name == csrfCookieName {
-			csrfCookie = c
-		}
+	m := consentIDFieldRE.FindStringSubmatch(string(body))
+	require.Len(t, m, 2, "expected the consent page, got: %s", body)
+	return resp.Cookies(), m[1]
+}
+
+// answerConsent submits decision for consentID with the given browser cookies.
+func answerConsent(t *testing.T, client *http.Client, baseURL, consentID, decision, origin string, cookies []*http.Cookie) *http.Response {
+	t.Helper()
+	form := url.Values{"consent_id": {consentID}, "decision": {decision}}
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/oauth/authorize", strings.NewReader(form.Encode()))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if origin != "" {
+		req.Header.Set("Origin", origin)
 	}
-	require.NotNil(t, csrfCookie, "consent GET must set the ds_oauth_csrf cookie")
-
-	m := csrfFieldRE.FindStringSubmatch(string(body))
-	require.Len(t, m, 2, "consent page must render a CSRF token in the form")
-	return csrfCookie, m[1]
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	return resp
 }
 
 // thirdPartyClientID/thirdPartyRedirectURI identify a dynamically-registered client used
@@ -54,8 +65,12 @@ func getConsentPage(t *testing.T, client *http.Client, baseURL, query string) (*
 const (
 	thirdPartyClientID    = "third-party-app"
 	thirdPartyClientName  = "Third Party App"
-	thirdPartyRedirectURI = "https://third-party.example.com/callback"
+	thirdPartyRedirectURI = "https://93.184.216.34/callback"
 )
+
+// mountPublicURL uses a public IP literal, like thirdPartyRedirectURI: the library resolves every
+// redirect host, and this suite runs without network access.
+const mountPublicURL = "https://93.184.216.36"
 
 // newMountTestService builds a fully assembled Service (upstream OIDC test server, ent-backed
 // storage, key material) the same way oauthsrv_test.go's TestNew_SucceedsAndJWTModeActive
@@ -71,11 +86,11 @@ func newMountTestService(t *testing.T, registrationOpen bool) *Service {
 	st := newTestCombinedStore(t, entc)
 
 	cfg := baseConfig(issuerURL, rootCAs, true)
+	cfg.PublicURL = mountPublicURL
 	cfg.RegistrationOpen = registrationOpen
-	cfg.CookieSecure = false          // tests run over plain http.Client, not TLS
 	cfg.EnableClientManagement = true // production default (RFC 7592)
 
-	svc, err := New(context.Background(), cfg, st, km, entc, slog.New(slog.DiscardHandler))
+	svc, err := New(context.Background(), cfg, st, km, slog.New(slog.DiscardHandler))
 	require.NoError(t, err)
 	t.Cleanup(svc.Close)
 
@@ -107,7 +122,7 @@ func bffAuthorizeQuery(t *testing.T) string {
 	verifier := oauth2.GenerateVerifier()
 	q := url.Values{
 		"client_id":             {webClientID},
-		"redirect_uri":          {"https://docstore.example.com/auth/callback"},
+		"redirect_uri":          {mountPublicURL + "/auth/callback"},
 		"response_type":         {"code"},
 		"code_challenge":        {oauth2.S256ChallengeFromVerifier(verifier)},
 		"code_challenge_method": {"S256"},
@@ -132,237 +147,109 @@ func thirdPartyAuthorizeQuery(t *testing.T) string {
 	return q.Encode()
 }
 
-func TestMount_BFFClientBypassesConsent(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	client := noRedirectClient()
-	resp, err := client.Get(ts.URL + "/oauth/authorize?" + bffAuthorizeQuery(t))
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-
-	require.NotContains(t, string(body), consentFormMarker)
-	require.Equal(t, http.StatusFound, resp.StatusCode, "docstore-web should be redirected upstream, not shown a consent page: body=%s", body)
-}
-
-func TestMount_UnknownClientShowsConsentPage(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	resp, err := http.Get(ts.URL + "/oauth/authorize?" + thirdPartyAuthorizeQuery(t))
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-
-	require.Equal(t, http.StatusOK, resp.StatusCode)
-	require.Contains(t, string(body), consentFormMarker)
-	require.Contains(t, string(body), thirdPartyClientName)
-}
-
-func TestMount_ApproveConsentThenReplayBypassesPage(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	query := thirdPartyAuthorizeQuery(t)
-	client := noRedirectClient()
-	csrfCookie, csrf := getConsentPage(t, client, ts.URL, query)
-
-	req := newConsentPost(t, ts.URL, query, csrf, csrfCookie)
-	resp, err := client.Do(req)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	require.Equal(t, http.StatusSeeOther, resp.StatusCode)
-	require.Equal(t, "/oauth/authorize?"+query, resp.Header.Get("Location"))
-
-	var consentCookie *http.Cookie
-	for _, c := range resp.Cookies() {
-		if c.Name == consentCookieName {
-			consentCookie = c
-		}
-	}
-	require.NotNil(t, consentCookie)
-
-	req2, err := http.NewRequest(http.MethodGet, ts.URL+"/oauth/authorize?"+query, nil)
-	require.NoError(t, err)
-	req2.AddCookie(consentCookie)
-	resp2, err := client.Do(req2)
-	require.NoError(t, err)
-	defer resp2.Body.Close()
-	body2, err := io.ReadAll(resp2.Body)
-	require.NoError(t, err)
-
-	require.NotContains(t, string(body2), consentFormMarker, "an approved client_id covered by a valid consent cookie must not be shown the consent page again")
-}
-
-// newConsentPost builds a POST /oauth/consent request approving query, carrying token in the
-// form's csrf field and csrfCookie as the browser cookie. Any of token/csrfCookie may be nil
-// to exercise the missing-cookie / bad-token branches.
-func newConsentPost(t *testing.T, baseURL, query, token string, csrfCookie *http.Cookie) *http.Request {
+func startMountTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	form := url.Values{"authorize_query": {query}, "csrf": {token}, "decision": {"approve"}}
-	req, err := http.NewRequest(http.MethodPost, baseURL+"/oauth/consent", strings.NewReader(form.Encode()))
+	mux := http.NewServeMux()
+	newMountTestService(t, false).Mount(mux)
+	ts := httptest.NewServer(mux)
+	t.Cleanup(ts.Close)
+	return ts
+}
+
+func TestMount_WebClientBypassesConsent(t *testing.T) {
+	ts := startMountTestServer(t)
+
+	resp, err := noRedirectClient().Get(ts.URL + "/oauth/authorize?" + bffAuthorizeQuery(t))
 	require.NoError(t, err)
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if csrfCookie != nil {
-		req.AddCookie(csrfCookie)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusFound, resp.StatusCode, "docstore-web should be redirected upstream, not shown a consent page")
+	loc, err := resp.Location()
+	require.NoError(t, err)
+	require.Equal(t, "localhost", loc.Hostname(), "the redirect must go to the upstream IdP, not back with an error: %s", loc)
+}
+
+func TestMount_ThirdPartyClientSeesConsentPage(t *testing.T) {
+	ts := startMountTestServer(t)
+
+	resp, err := noRedirectClient().Get(ts.URL + "/oauth/authorize?" + thirdPartyAuthorizeQuery(t))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Contains(t, string(body), thirdPartyClientName)
+	require.Contains(t, string(body), thirdPartyRedirectURI)
+}
+
+func TestMount_ApprovalRedirectsUpstreamOnce(t *testing.T) {
+	ts := startMountTestServer(t)
+	client := noRedirectClient()
+	cookies, id := getConsentPage(t, client, ts.URL, thirdPartyAuthorizeQuery(t))
+
+	resp := answerConsent(t, client, ts.URL, id, "approve", mountPublicURL, cookies)
+	require.Contains(t, []int{http.StatusFound, http.StatusSeeOther}, resp.StatusCode)
+	loc, err := resp.Location()
+	require.NoError(t, err)
+	require.Equal(t, "localhost", loc.Hostname(), "approval must lead to the upstream IdP: %s", loc)
+
+	resp = answerConsent(t, client, ts.URL, id, "approve", "", cookies)
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode, "a consent page can be answered once")
+}
+
+func TestMount_DenialReturnsToClientWithoutCode(t *testing.T) {
+	ts := startMountTestServer(t)
+	client := noRedirectClient()
+	cookies, id := getConsentPage(t, client, ts.URL, thirdPartyAuthorizeQuery(t))
+
+	resp := answerConsent(t, client, ts.URL, id, "deny", "", cookies)
+	loc, err := resp.Location()
+	require.NoError(t, err)
+	require.Equal(t, "93.184.216.34", loc.Hostname())
+	require.Equal(t, "access_denied", loc.Query().Get("error"))
+	require.Empty(t, loc.Query().Get("code"))
+}
+
+func TestMount_ForgedApprovalIsRefused(t *testing.T) {
+	ts := startMountTestServer(t)
+	client := noRedirectClient()
+
+	_, id := getConsentPage(t, client, ts.URL, thirdPartyAuthorizeQuery(t))
+	otherBrowser, _ := getConsentPage(t, client, ts.URL, thirdPartyAuthorizeQuery(t))
+	require.Equal(t, http.StatusBadRequest, answerConsent(t, client, ts.URL, id, "approve", "", nil).StatusCode, "no browser cookie")
+	require.Equal(t, http.StatusBadRequest, answerConsent(t, client, ts.URL, id, "approve", "", otherBrowser).StatusCode, "another browser's cookie")
+
+	cookies, id := getConsentPage(t, client, ts.URL, thirdPartyAuthorizeQuery(t))
+	require.Equal(t, http.StatusForbidden,
+		answerConsent(t, client, ts.URL, id, "approve", "https://attacker.example.com", cookies).StatusCode, "cross-origin post")
+}
+
+func TestTrustedWebClient(t *testing.T) {
+	require.Equal(t, []server.TrustedClient{{
+		ClientID: "docstore-web", RedirectURIs: []string{"https://docs.example.com/auth/callback"},
+	}}, trustedWebClient("https://docs.example.com"))
+
+	for _, local := range []string{
+		"http://docs.example.com", "http://localhost:8080", "https://localhost:8443", "https://LOCALHOST.",
+		"https://docs.localhost", "https://127.0.0.1", "https://[::1]:8443", "https://0.0.0.0",
+	} {
+		require.Empty(t, trustedWebClient(local), local)
 	}
-	return req
 }
 
-func TestMount_TamperedConsentCookieIsRejected(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	query := thirdPartyAuthorizeQuery(t)
-	client := noRedirectClient()
-	csrfCookie, csrf := getConsentPage(t, client, ts.URL, query)
-
-	resp, err := client.Do(newConsentPost(t, ts.URL, query, csrf, csrfCookie))
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	require.Equal(t, http.StatusSeeOther, resp.StatusCode)
-
-	var consentCookie *http.Cookie
-	for _, c := range resp.Cookies() {
-		if c.Name == consentCookieName {
-			consentCookie = c
-		}
+// TestNew_LocalPublicURLStarts proves the library accepts the server on development URLs, where a
+// trusted web client would make it refuse to start.
+func TestNew_LocalPublicURLStarts(t *testing.T) {
+	for _, publicURL := range []string{"https://localhost:8443", "https://127.0.0.1:8443", "https://docs.localhost"} {
+		issuerURL, rootCAs := startUpstreamOIDC(t)
+		entc := newTestEntClient(t)
+		km, err := LoadOrCreateKeyMaterial(context.Background(), entc)
+		require.NoError(t, err)
+		cfg := baseConfig(issuerURL, rootCAs, true)
+		cfg.PublicURL = publicURL
+		svc, err := New(context.Background(), cfg, newTestCombinedStore(t, entc), km, slog.New(slog.DiscardHandler))
+		require.NoError(t, err, publicURL)
+		svc.Close()
 	}
-	require.NotNil(t, consentCookie)
-
-	tampered := *consentCookie
-	// Flip the cookie's last character. Whatever it decodes to, it will not match the HMAC
-	// computed over whatever "c" map results (or fail to parse at all) — either way it must
-	// be treated as no consent granted.
-	tampered.Value = flipLastChar(tampered.Value)
-
-	req, err := http.NewRequest(http.MethodGet, ts.URL+"/oauth/authorize?"+query, nil)
-	require.NoError(t, err)
-	req.AddCookie(&tampered)
-	resp2, err := client.Do(req)
-	require.NoError(t, err)
-	defer resp2.Body.Close()
-	body2, err := io.ReadAll(resp2.Body)
-	require.NoError(t, err)
-
-	require.Equal(t, http.StatusOK, resp2.StatusCode)
-	require.Contains(t, string(body2), consentFormMarker, "a tampered consent cookie must not grant consent")
-}
-
-func flipLastChar(s string) string {
-	if s == "" {
-		return s
-	}
-	b := []byte(s)
-	last := b[len(b)-1]
-	if last == 'A' {
-		b[len(b)-1] = 'B'
-	} else {
-		b[len(b)-1] = 'A'
-	}
-	return string(b)
-}
-
-func TestMount_ConsentSubmitBadCSRFRejected(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	query := thirdPartyAuthorizeQuery(t)
-	client := noRedirectClient()
-	csrfCookie, _ := getConsentPage(t, client, ts.URL, query)
-
-	// A valid CSRF cookie but a garbage token: the token doesn't match the HMAC bound to the
-	// cookie, so the POST must be rejected.
-	badToken := "0000000000000000000000000000000000000000000000000000000000000000"
-	resp, err := client.Do(newConsentPost(t, ts.URL, query, badToken, csrfCookie))
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
-}
-
-func TestMount_ConsentSubmitDifferentCSRFCookieRejected(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	query := thirdPartyAuthorizeQuery(t)
-	client := noRedirectClient()
-	// Token minted against one browser's CSRF cookie...
-	_, csrf := getConsentPage(t, client, ts.URL, query)
-	// ...submitted with a DIFFERENT browser's CSRF cookie (the cross-browser/replay case the
-	// original query+day-only token would have allowed). Must be rejected.
-	otherCookie := &http.Cookie{Name: csrfCookieName, Value: "some-other-browsers-csrf-cookie-value"}
-
-	resp, err := client.Do(newConsentPost(t, ts.URL, query, csrf, otherCookie))
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
-	require.Empty(t, resp.Cookies(), "a rejected consent POST must not set a consent cookie")
-}
-
-func TestMount_ConsentSubmitNoCSRFCookieRejected(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	query := thirdPartyAuthorizeQuery(t)
-	client := noRedirectClient()
-	_, csrf := getConsentPage(t, client, ts.URL, query)
-
-	// Valid token but NO ds_oauth_csrf cookie: with nothing to bind the token to, the POST
-	// cannot be trusted.
-	resp, err := client.Do(newConsentPost(t, ts.URL, query, csrf, nil))
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
-}
-
-func TestMount_ConsentSubmitCrossOriginRejected(t *testing.T) {
-	svc := newMountTestService(t, false)
-	mux := http.NewServeMux()
-	svc.Mount(mux)
-	ts := httptest.NewServer(mux)
-	defer ts.Close()
-
-	query := thirdPartyAuthorizeQuery(t)
-	client := noRedirectClient()
-	csrfCookie, csrf := getConsentPage(t, client, ts.URL, query)
-
-	// Even with a valid cookie+token pair, a present cross-origin Origin header is rejected as
-	// belt-and-suspenders against CSRF.
-	req := newConsentPost(t, ts.URL, query, csrf, csrfCookie)
-	req.Header.Set("Origin", "https://attacker.example.com")
-	resp, err := client.Do(req)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 }
 
 func TestMount_WellKnownMetadataPassesThrough(t *testing.T) {
@@ -380,7 +267,7 @@ func TestMount_WellKnownMetadataPassesThrough(t *testing.T) {
 		resp.Body.Close()
 
 		require.Equal(t, http.StatusOK, resp.StatusCode, "path=%s", path)
-		require.Equal(t, "https://docstore.example.com", doc["issuer"], "path=%s", path)
+		require.Equal(t, mountPublicURL, doc["issuer"], "path=%s", path)
 		methods, _ := doc["code_challenge_methods_supported"].([]any)
 		require.Contains(t, methods, "S256", "path=%s", path)
 	}

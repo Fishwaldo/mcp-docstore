@@ -23,9 +23,12 @@ import (
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthclient"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthconsent"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthkey"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthpendingconsent"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthproviderrefreshlock"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthprovidertoken"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrefreshfamily"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrefreshtoken"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthretiredclient"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrevokedjti"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthtokenmetadata"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthuserinfo"
@@ -55,12 +58,18 @@ type Client struct {
 	OAuthConsent *OAuthConsentClient
 	// OAuthKey is the client for interacting with the OAuthKey builders.
 	OAuthKey *OAuthKeyClient
+	// OAuthPendingConsent is the client for interacting with the OAuthPendingConsent builders.
+	OAuthPendingConsent *OAuthPendingConsentClient
+	// OAuthProviderRefreshLock is the client for interacting with the OAuthProviderRefreshLock builders.
+	OAuthProviderRefreshLock *OAuthProviderRefreshLockClient
 	// OAuthProviderToken is the client for interacting with the OAuthProviderToken builders.
 	OAuthProviderToken *OAuthProviderTokenClient
 	// OAuthRefreshFamily is the client for interacting with the OAuthRefreshFamily builders.
 	OAuthRefreshFamily *OAuthRefreshFamilyClient
 	// OAuthRefreshToken is the client for interacting with the OAuthRefreshToken builders.
 	OAuthRefreshToken *OAuthRefreshTokenClient
+	// OAuthRetiredClient is the client for interacting with the OAuthRetiredClient builders.
+	OAuthRetiredClient *OAuthRetiredClientClient
 	// OAuthRevokedJTI is the client for interacting with the OAuthRevokedJTI builders.
 	OAuthRevokedJTI *OAuthRevokedJTIClient
 	// OAuthTokenMetadata is the client for interacting with the OAuthTokenMetadata builders.
@@ -95,9 +104,12 @@ func (c *Client) init() {
 	c.OAuthClient = NewOAuthClientClient(c.config)
 	c.OAuthConsent = NewOAuthConsentClient(c.config)
 	c.OAuthKey = NewOAuthKeyClient(c.config)
+	c.OAuthPendingConsent = NewOAuthPendingConsentClient(c.config)
+	c.OAuthProviderRefreshLock = NewOAuthProviderRefreshLockClient(c.config)
 	c.OAuthProviderToken = NewOAuthProviderTokenClient(c.config)
 	c.OAuthRefreshFamily = NewOAuthRefreshFamilyClient(c.config)
 	c.OAuthRefreshToken = NewOAuthRefreshTokenClient(c.config)
+	c.OAuthRetiredClient = NewOAuthRetiredClientClient(c.config)
 	c.OAuthRevokedJTI = NewOAuthRevokedJTIClient(c.config)
 	c.OAuthTokenMetadata = NewOAuthTokenMetadataClient(c.config)
 	c.OAuthUserInfo = NewOAuthUserInfoClient(c.config)
@@ -196,26 +208,29 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                ctx,
-		config:             cfg,
-		Document:           NewDocumentClient(cfg),
-		DocumentSnapshot:   NewDocumentSnapshotClient(cfg),
-		OAuthAuthCode:      NewOAuthAuthCodeClient(cfg),
-		OAuthAuthState:     NewOAuthAuthStateClient(cfg),
-		OAuthClient:        NewOAuthClientClient(cfg),
-		OAuthConsent:       NewOAuthConsentClient(cfg),
-		OAuthKey:           NewOAuthKeyClient(cfg),
-		OAuthProviderToken: NewOAuthProviderTokenClient(cfg),
-		OAuthRefreshFamily: NewOAuthRefreshFamilyClient(cfg),
-		OAuthRefreshToken:  NewOAuthRefreshTokenClient(cfg),
-		OAuthRevokedJTI:    NewOAuthRevokedJTIClient(cfg),
-		OAuthTokenMetadata: NewOAuthTokenMetadataClient(cfg),
-		OAuthUserInfo:      NewOAuthUserInfoClient(cfg),
-		Project:            NewProjectClient(cfg),
-		ProjectGroupShare:  NewProjectGroupShareClient(cfg),
-		ProjectShare:       NewProjectShareClient(cfg),
-		Tenant:             NewTenantClient(cfg),
-		User:               NewUserClient(cfg),
+		ctx:                      ctx,
+		config:                   cfg,
+		Document:                 NewDocumentClient(cfg),
+		DocumentSnapshot:         NewDocumentSnapshotClient(cfg),
+		OAuthAuthCode:            NewOAuthAuthCodeClient(cfg),
+		OAuthAuthState:           NewOAuthAuthStateClient(cfg),
+		OAuthClient:              NewOAuthClientClient(cfg),
+		OAuthConsent:             NewOAuthConsentClient(cfg),
+		OAuthKey:                 NewOAuthKeyClient(cfg),
+		OAuthPendingConsent:      NewOAuthPendingConsentClient(cfg),
+		OAuthProviderRefreshLock: NewOAuthProviderRefreshLockClient(cfg),
+		OAuthProviderToken:       NewOAuthProviderTokenClient(cfg),
+		OAuthRefreshFamily:       NewOAuthRefreshFamilyClient(cfg),
+		OAuthRefreshToken:        NewOAuthRefreshTokenClient(cfg),
+		OAuthRetiredClient:       NewOAuthRetiredClientClient(cfg),
+		OAuthRevokedJTI:          NewOAuthRevokedJTIClient(cfg),
+		OAuthTokenMetadata:       NewOAuthTokenMetadataClient(cfg),
+		OAuthUserInfo:            NewOAuthUserInfoClient(cfg),
+		Project:                  NewProjectClient(cfg),
+		ProjectGroupShare:        NewProjectGroupShareClient(cfg),
+		ProjectShare:             NewProjectShareClient(cfg),
+		Tenant:                   NewTenantClient(cfg),
+		User:                     NewUserClient(cfg),
 	}, nil
 }
 
@@ -233,26 +248,29 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                ctx,
-		config:             cfg,
-		Document:           NewDocumentClient(cfg),
-		DocumentSnapshot:   NewDocumentSnapshotClient(cfg),
-		OAuthAuthCode:      NewOAuthAuthCodeClient(cfg),
-		OAuthAuthState:     NewOAuthAuthStateClient(cfg),
-		OAuthClient:        NewOAuthClientClient(cfg),
-		OAuthConsent:       NewOAuthConsentClient(cfg),
-		OAuthKey:           NewOAuthKeyClient(cfg),
-		OAuthProviderToken: NewOAuthProviderTokenClient(cfg),
-		OAuthRefreshFamily: NewOAuthRefreshFamilyClient(cfg),
-		OAuthRefreshToken:  NewOAuthRefreshTokenClient(cfg),
-		OAuthRevokedJTI:    NewOAuthRevokedJTIClient(cfg),
-		OAuthTokenMetadata: NewOAuthTokenMetadataClient(cfg),
-		OAuthUserInfo:      NewOAuthUserInfoClient(cfg),
-		Project:            NewProjectClient(cfg),
-		ProjectGroupShare:  NewProjectGroupShareClient(cfg),
-		ProjectShare:       NewProjectShareClient(cfg),
-		Tenant:             NewTenantClient(cfg),
-		User:               NewUserClient(cfg),
+		ctx:                      ctx,
+		config:                   cfg,
+		Document:                 NewDocumentClient(cfg),
+		DocumentSnapshot:         NewDocumentSnapshotClient(cfg),
+		OAuthAuthCode:            NewOAuthAuthCodeClient(cfg),
+		OAuthAuthState:           NewOAuthAuthStateClient(cfg),
+		OAuthClient:              NewOAuthClientClient(cfg),
+		OAuthConsent:             NewOAuthConsentClient(cfg),
+		OAuthKey:                 NewOAuthKeyClient(cfg),
+		OAuthPendingConsent:      NewOAuthPendingConsentClient(cfg),
+		OAuthProviderRefreshLock: NewOAuthProviderRefreshLockClient(cfg),
+		OAuthProviderToken:       NewOAuthProviderTokenClient(cfg),
+		OAuthRefreshFamily:       NewOAuthRefreshFamilyClient(cfg),
+		OAuthRefreshToken:        NewOAuthRefreshTokenClient(cfg),
+		OAuthRetiredClient:       NewOAuthRetiredClientClient(cfg),
+		OAuthRevokedJTI:          NewOAuthRevokedJTIClient(cfg),
+		OAuthTokenMetadata:       NewOAuthTokenMetadataClient(cfg),
+		OAuthUserInfo:            NewOAuthUserInfoClient(cfg),
+		Project:                  NewProjectClient(cfg),
+		ProjectGroupShare:        NewProjectGroupShareClient(cfg),
+		ProjectShare:             NewProjectShareClient(cfg),
+		Tenant:                   NewTenantClient(cfg),
+		User:                     NewUserClient(cfg),
 	}, nil
 }
 
@@ -283,8 +301,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Document, c.DocumentSnapshot, c.OAuthAuthCode, c.OAuthAuthState,
-		c.OAuthClient, c.OAuthConsent, c.OAuthKey, c.OAuthProviderToken,
-		c.OAuthRefreshFamily, c.OAuthRefreshToken, c.OAuthRevokedJTI,
+		c.OAuthClient, c.OAuthConsent, c.OAuthKey, c.OAuthPendingConsent,
+		c.OAuthProviderRefreshLock, c.OAuthProviderToken, c.OAuthRefreshFamily,
+		c.OAuthRefreshToken, c.OAuthRetiredClient, c.OAuthRevokedJTI,
 		c.OAuthTokenMetadata, c.OAuthUserInfo, c.Project, c.ProjectGroupShare,
 		c.ProjectShare, c.Tenant, c.User,
 	} {
@@ -297,8 +316,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Document, c.DocumentSnapshot, c.OAuthAuthCode, c.OAuthAuthState,
-		c.OAuthClient, c.OAuthConsent, c.OAuthKey, c.OAuthProviderToken,
-		c.OAuthRefreshFamily, c.OAuthRefreshToken, c.OAuthRevokedJTI,
+		c.OAuthClient, c.OAuthConsent, c.OAuthKey, c.OAuthPendingConsent,
+		c.OAuthProviderRefreshLock, c.OAuthProviderToken, c.OAuthRefreshFamily,
+		c.OAuthRefreshToken, c.OAuthRetiredClient, c.OAuthRevokedJTI,
 		c.OAuthTokenMetadata, c.OAuthUserInfo, c.Project, c.ProjectGroupShare,
 		c.ProjectShare, c.Tenant, c.User,
 	} {
@@ -323,12 +343,18 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.OAuthConsent.mutate(ctx, m)
 	case *OAuthKeyMutation:
 		return c.OAuthKey.mutate(ctx, m)
+	case *OAuthPendingConsentMutation:
+		return c.OAuthPendingConsent.mutate(ctx, m)
+	case *OAuthProviderRefreshLockMutation:
+		return c.OAuthProviderRefreshLock.mutate(ctx, m)
 	case *OAuthProviderTokenMutation:
 		return c.OAuthProviderToken.mutate(ctx, m)
 	case *OAuthRefreshFamilyMutation:
 		return c.OAuthRefreshFamily.mutate(ctx, m)
 	case *OAuthRefreshTokenMutation:
 		return c.OAuthRefreshToken.mutate(ctx, m)
+	case *OAuthRetiredClientMutation:
+		return c.OAuthRetiredClient.mutate(ctx, m)
 	case *OAuthRevokedJTIMutation:
 		return c.OAuthRevokedJTI.mutate(ctx, m)
 	case *OAuthTokenMetadataMutation:
@@ -1377,6 +1403,272 @@ func (c *OAuthKeyClient) mutate(ctx context.Context, m *OAuthKeyMutation) (Value
 	}
 }
 
+// OAuthPendingConsentClient is a client for the OAuthPendingConsent schema.
+type OAuthPendingConsentClient struct {
+	config
+}
+
+// NewOAuthPendingConsentClient returns a client for the OAuthPendingConsent from the given config.
+func NewOAuthPendingConsentClient(c config) *OAuthPendingConsentClient {
+	return &OAuthPendingConsentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `oauthpendingconsent.Hooks(f(g(h())))`.
+func (c *OAuthPendingConsentClient) Use(hooks ...Hook) {
+	c.hooks.OAuthPendingConsent = append(c.hooks.OAuthPendingConsent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `oauthpendingconsent.Intercept(f(g(h())))`.
+func (c *OAuthPendingConsentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OAuthPendingConsent = append(c.inters.OAuthPendingConsent, interceptors...)
+}
+
+// Create returns a builder for creating a OAuthPendingConsent entity.
+func (c *OAuthPendingConsentClient) Create() *OAuthPendingConsentCreate {
+	mutation := newOAuthPendingConsentMutation(c.config, OpCreate)
+	return &OAuthPendingConsentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OAuthPendingConsent entities.
+func (c *OAuthPendingConsentClient) CreateBulk(builders ...*OAuthPendingConsentCreate) *OAuthPendingConsentCreateBulk {
+	return &OAuthPendingConsentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OAuthPendingConsentClient) MapCreateBulk(slice any, setFunc func(*OAuthPendingConsentCreate, int)) *OAuthPendingConsentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OAuthPendingConsentCreateBulk{err: fmt.Errorf("calling to OAuthPendingConsentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OAuthPendingConsentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OAuthPendingConsentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OAuthPendingConsent.
+func (c *OAuthPendingConsentClient) Update() *OAuthPendingConsentUpdate {
+	mutation := newOAuthPendingConsentMutation(c.config, OpUpdate)
+	return &OAuthPendingConsentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OAuthPendingConsentClient) UpdateOne(_m *OAuthPendingConsent) *OAuthPendingConsentUpdateOne {
+	mutation := newOAuthPendingConsentMutation(c.config, OpUpdateOne, withOAuthPendingConsent(_m))
+	return &OAuthPendingConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OAuthPendingConsentClient) UpdateOneID(id uuid.UUID) *OAuthPendingConsentUpdateOne {
+	mutation := newOAuthPendingConsentMutation(c.config, OpUpdateOne, withOAuthPendingConsentID(id))
+	return &OAuthPendingConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OAuthPendingConsent.
+func (c *OAuthPendingConsentClient) Delete() *OAuthPendingConsentDelete {
+	mutation := newOAuthPendingConsentMutation(c.config, OpDelete)
+	return &OAuthPendingConsentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OAuthPendingConsentClient) DeleteOne(_m *OAuthPendingConsent) *OAuthPendingConsentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OAuthPendingConsentClient) DeleteOneID(id uuid.UUID) *OAuthPendingConsentDeleteOne {
+	builder := c.Delete().Where(oauthpendingconsent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OAuthPendingConsentDeleteOne{builder}
+}
+
+// Query returns a query builder for OAuthPendingConsent.
+func (c *OAuthPendingConsentClient) Query() *OAuthPendingConsentQuery {
+	return &OAuthPendingConsentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOAuthPendingConsent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OAuthPendingConsent entity by its id.
+func (c *OAuthPendingConsentClient) Get(ctx context.Context, id uuid.UUID) (*OAuthPendingConsent, error) {
+	return c.Query().Where(oauthpendingconsent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OAuthPendingConsentClient) GetX(ctx context.Context, id uuid.UUID) *OAuthPendingConsent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *OAuthPendingConsentClient) Hooks() []Hook {
+	return c.hooks.OAuthPendingConsent
+}
+
+// Interceptors returns the client interceptors.
+func (c *OAuthPendingConsentClient) Interceptors() []Interceptor {
+	return c.inters.OAuthPendingConsent
+}
+
+func (c *OAuthPendingConsentClient) mutate(ctx context.Context, m *OAuthPendingConsentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OAuthPendingConsentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OAuthPendingConsentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OAuthPendingConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OAuthPendingConsentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OAuthPendingConsent mutation op: %q", m.Op())
+	}
+}
+
+// OAuthProviderRefreshLockClient is a client for the OAuthProviderRefreshLock schema.
+type OAuthProviderRefreshLockClient struct {
+	config
+}
+
+// NewOAuthProviderRefreshLockClient returns a client for the OAuthProviderRefreshLock from the given config.
+func NewOAuthProviderRefreshLockClient(c config) *OAuthProviderRefreshLockClient {
+	return &OAuthProviderRefreshLockClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `oauthproviderrefreshlock.Hooks(f(g(h())))`.
+func (c *OAuthProviderRefreshLockClient) Use(hooks ...Hook) {
+	c.hooks.OAuthProviderRefreshLock = append(c.hooks.OAuthProviderRefreshLock, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `oauthproviderrefreshlock.Intercept(f(g(h())))`.
+func (c *OAuthProviderRefreshLockClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OAuthProviderRefreshLock = append(c.inters.OAuthProviderRefreshLock, interceptors...)
+}
+
+// Create returns a builder for creating a OAuthProviderRefreshLock entity.
+func (c *OAuthProviderRefreshLockClient) Create() *OAuthProviderRefreshLockCreate {
+	mutation := newOAuthProviderRefreshLockMutation(c.config, OpCreate)
+	return &OAuthProviderRefreshLockCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OAuthProviderRefreshLock entities.
+func (c *OAuthProviderRefreshLockClient) CreateBulk(builders ...*OAuthProviderRefreshLockCreate) *OAuthProviderRefreshLockCreateBulk {
+	return &OAuthProviderRefreshLockCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OAuthProviderRefreshLockClient) MapCreateBulk(slice any, setFunc func(*OAuthProviderRefreshLockCreate, int)) *OAuthProviderRefreshLockCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OAuthProviderRefreshLockCreateBulk{err: fmt.Errorf("calling to OAuthProviderRefreshLockClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OAuthProviderRefreshLockCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OAuthProviderRefreshLockCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OAuthProviderRefreshLock.
+func (c *OAuthProviderRefreshLockClient) Update() *OAuthProviderRefreshLockUpdate {
+	mutation := newOAuthProviderRefreshLockMutation(c.config, OpUpdate)
+	return &OAuthProviderRefreshLockUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OAuthProviderRefreshLockClient) UpdateOne(_m *OAuthProviderRefreshLock) *OAuthProviderRefreshLockUpdateOne {
+	mutation := newOAuthProviderRefreshLockMutation(c.config, OpUpdateOne, withOAuthProviderRefreshLock(_m))
+	return &OAuthProviderRefreshLockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OAuthProviderRefreshLockClient) UpdateOneID(id uuid.UUID) *OAuthProviderRefreshLockUpdateOne {
+	mutation := newOAuthProviderRefreshLockMutation(c.config, OpUpdateOne, withOAuthProviderRefreshLockID(id))
+	return &OAuthProviderRefreshLockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OAuthProviderRefreshLock.
+func (c *OAuthProviderRefreshLockClient) Delete() *OAuthProviderRefreshLockDelete {
+	mutation := newOAuthProviderRefreshLockMutation(c.config, OpDelete)
+	return &OAuthProviderRefreshLockDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OAuthProviderRefreshLockClient) DeleteOne(_m *OAuthProviderRefreshLock) *OAuthProviderRefreshLockDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OAuthProviderRefreshLockClient) DeleteOneID(id uuid.UUID) *OAuthProviderRefreshLockDeleteOne {
+	builder := c.Delete().Where(oauthproviderrefreshlock.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OAuthProviderRefreshLockDeleteOne{builder}
+}
+
+// Query returns a query builder for OAuthProviderRefreshLock.
+func (c *OAuthProviderRefreshLockClient) Query() *OAuthProviderRefreshLockQuery {
+	return &OAuthProviderRefreshLockQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOAuthProviderRefreshLock},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OAuthProviderRefreshLock entity by its id.
+func (c *OAuthProviderRefreshLockClient) Get(ctx context.Context, id uuid.UUID) (*OAuthProviderRefreshLock, error) {
+	return c.Query().Where(oauthproviderrefreshlock.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OAuthProviderRefreshLockClient) GetX(ctx context.Context, id uuid.UUID) *OAuthProviderRefreshLock {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *OAuthProviderRefreshLockClient) Hooks() []Hook {
+	return c.hooks.OAuthProviderRefreshLock
+}
+
+// Interceptors returns the client interceptors.
+func (c *OAuthProviderRefreshLockClient) Interceptors() []Interceptor {
+	return c.inters.OAuthProviderRefreshLock
+}
+
+func (c *OAuthProviderRefreshLockClient) mutate(ctx context.Context, m *OAuthProviderRefreshLockMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OAuthProviderRefreshLockCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OAuthProviderRefreshLockUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OAuthProviderRefreshLockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OAuthProviderRefreshLockDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OAuthProviderRefreshLock mutation op: %q", m.Op())
+	}
+}
+
 // OAuthProviderTokenClient is a client for the OAuthProviderToken schema.
 type OAuthProviderTokenClient struct {
 	config
@@ -1773,6 +2065,139 @@ func (c *OAuthRefreshTokenClient) mutate(ctx context.Context, m *OAuthRefreshTok
 		return (&OAuthRefreshTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown OAuthRefreshToken mutation op: %q", m.Op())
+	}
+}
+
+// OAuthRetiredClientClient is a client for the OAuthRetiredClient schema.
+type OAuthRetiredClientClient struct {
+	config
+}
+
+// NewOAuthRetiredClientClient returns a client for the OAuthRetiredClient from the given config.
+func NewOAuthRetiredClientClient(c config) *OAuthRetiredClientClient {
+	return &OAuthRetiredClientClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `oauthretiredclient.Hooks(f(g(h())))`.
+func (c *OAuthRetiredClientClient) Use(hooks ...Hook) {
+	c.hooks.OAuthRetiredClient = append(c.hooks.OAuthRetiredClient, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `oauthretiredclient.Intercept(f(g(h())))`.
+func (c *OAuthRetiredClientClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OAuthRetiredClient = append(c.inters.OAuthRetiredClient, interceptors...)
+}
+
+// Create returns a builder for creating a OAuthRetiredClient entity.
+func (c *OAuthRetiredClientClient) Create() *OAuthRetiredClientCreate {
+	mutation := newOAuthRetiredClientMutation(c.config, OpCreate)
+	return &OAuthRetiredClientCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OAuthRetiredClient entities.
+func (c *OAuthRetiredClientClient) CreateBulk(builders ...*OAuthRetiredClientCreate) *OAuthRetiredClientCreateBulk {
+	return &OAuthRetiredClientCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OAuthRetiredClientClient) MapCreateBulk(slice any, setFunc func(*OAuthRetiredClientCreate, int)) *OAuthRetiredClientCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OAuthRetiredClientCreateBulk{err: fmt.Errorf("calling to OAuthRetiredClientClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OAuthRetiredClientCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OAuthRetiredClientCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OAuthRetiredClient.
+func (c *OAuthRetiredClientClient) Update() *OAuthRetiredClientUpdate {
+	mutation := newOAuthRetiredClientMutation(c.config, OpUpdate)
+	return &OAuthRetiredClientUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OAuthRetiredClientClient) UpdateOne(_m *OAuthRetiredClient) *OAuthRetiredClientUpdateOne {
+	mutation := newOAuthRetiredClientMutation(c.config, OpUpdateOne, withOAuthRetiredClient(_m))
+	return &OAuthRetiredClientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OAuthRetiredClientClient) UpdateOneID(id uuid.UUID) *OAuthRetiredClientUpdateOne {
+	mutation := newOAuthRetiredClientMutation(c.config, OpUpdateOne, withOAuthRetiredClientID(id))
+	return &OAuthRetiredClientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OAuthRetiredClient.
+func (c *OAuthRetiredClientClient) Delete() *OAuthRetiredClientDelete {
+	mutation := newOAuthRetiredClientMutation(c.config, OpDelete)
+	return &OAuthRetiredClientDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OAuthRetiredClientClient) DeleteOne(_m *OAuthRetiredClient) *OAuthRetiredClientDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OAuthRetiredClientClient) DeleteOneID(id uuid.UUID) *OAuthRetiredClientDeleteOne {
+	builder := c.Delete().Where(oauthretiredclient.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OAuthRetiredClientDeleteOne{builder}
+}
+
+// Query returns a query builder for OAuthRetiredClient.
+func (c *OAuthRetiredClientClient) Query() *OAuthRetiredClientQuery {
+	return &OAuthRetiredClientQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOAuthRetiredClient},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OAuthRetiredClient entity by its id.
+func (c *OAuthRetiredClientClient) Get(ctx context.Context, id uuid.UUID) (*OAuthRetiredClient, error) {
+	return c.Query().Where(oauthretiredclient.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OAuthRetiredClientClient) GetX(ctx context.Context, id uuid.UUID) *OAuthRetiredClient {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *OAuthRetiredClientClient) Hooks() []Hook {
+	return c.hooks.OAuthRetiredClient
+}
+
+// Interceptors returns the client interceptors.
+func (c *OAuthRetiredClientClient) Interceptors() []Interceptor {
+	return c.inters.OAuthRetiredClient
+}
+
+func (c *OAuthRetiredClientClient) mutate(ctx context.Context, m *OAuthRetiredClientMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OAuthRetiredClientCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OAuthRetiredClientUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OAuthRetiredClientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OAuthRetiredClientDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OAuthRetiredClient mutation op: %q", m.Op())
 	}
 }
 
@@ -3052,14 +3477,16 @@ func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error)
 type (
 	hooks struct {
 		Document, DocumentSnapshot, OAuthAuthCode, OAuthAuthState, OAuthClient,
-		OAuthConsent, OAuthKey, OAuthProviderToken, OAuthRefreshFamily,
-		OAuthRefreshToken, OAuthRevokedJTI, OAuthTokenMetadata, OAuthUserInfo, Project,
-		ProjectGroupShare, ProjectShare, Tenant, User []ent.Hook
+		OAuthConsent, OAuthKey, OAuthPendingConsent, OAuthProviderRefreshLock,
+		OAuthProviderToken, OAuthRefreshFamily, OAuthRefreshToken, OAuthRetiredClient,
+		OAuthRevokedJTI, OAuthTokenMetadata, OAuthUserInfo, Project, ProjectGroupShare,
+		ProjectShare, Tenant, User []ent.Hook
 	}
 	inters struct {
 		Document, DocumentSnapshot, OAuthAuthCode, OAuthAuthState, OAuthClient,
-		OAuthConsent, OAuthKey, OAuthProviderToken, OAuthRefreshFamily,
-		OAuthRefreshToken, OAuthRevokedJTI, OAuthTokenMetadata, OAuthUserInfo, Project,
-		ProjectGroupShare, ProjectShare, Tenant, User []ent.Interceptor
+		OAuthConsent, OAuthKey, OAuthPendingConsent, OAuthProviderRefreshLock,
+		OAuthProviderToken, OAuthRefreshFamily, OAuthRefreshToken, OAuthRetiredClient,
+		OAuthRevokedJTI, OAuthTokenMetadata, OAuthUserInfo, Project, ProjectGroupShare,
+		ProjectShare, Tenant, User []ent.Interceptor
 	}
 )

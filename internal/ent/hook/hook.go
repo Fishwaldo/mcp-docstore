@@ -93,6 +93,30 @@ func (f OAuthKeyFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OAuthKeyMutation", m)
 }
 
+// The OAuthPendingConsentFunc type is an adapter to allow the use of ordinary
+// function as OAuthPendingConsent mutator.
+type OAuthPendingConsentFunc func(context.Context, *ent.OAuthPendingConsentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f OAuthPendingConsentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.OAuthPendingConsentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OAuthPendingConsentMutation", m)
+}
+
+// The OAuthProviderRefreshLockFunc type is an adapter to allow the use of ordinary
+// function as OAuthProviderRefreshLock mutator.
+type OAuthProviderRefreshLockFunc func(context.Context, *ent.OAuthProviderRefreshLockMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f OAuthProviderRefreshLockFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.OAuthProviderRefreshLockMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OAuthProviderRefreshLockMutation", m)
+}
+
 // The OAuthProviderTokenFunc type is an adapter to allow the use of ordinary
 // function as OAuthProviderToken mutator.
 type OAuthProviderTokenFunc func(context.Context, *ent.OAuthProviderTokenMutation) (ent.Value, error)
@@ -127,6 +151,18 @@ func (f OAuthRefreshTokenFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OAuthRefreshTokenMutation", m)
+}
+
+// The OAuthRetiredClientFunc type is an adapter to allow the use of ordinary
+// function as OAuthRetiredClient mutator.
+type OAuthRetiredClientFunc func(context.Context, *ent.OAuthRetiredClientMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f OAuthRetiredClientFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.OAuthRetiredClientMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OAuthRetiredClientMutation", m)
 }
 
 // The OAuthRevokedJTIFunc type is an adapter to allow the use of ordinary

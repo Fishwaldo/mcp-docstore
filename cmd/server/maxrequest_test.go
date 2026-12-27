@@ -38,7 +38,7 @@ func TestMaxRequestBytesGovernsMCP(t *testing.T) {
 			clientID, clientSecret, _ := registerClient(t, addr, redirectURI, "Max Request Client")
 			query, verifier := authorizeQuery(clientID, redirectURI, "state-m-0123456789abcdef0123456789", "", "")
 			browser := newBrowser(t, &tls.Config{RootCAs: idp.RootCAs}, conformanceRedirectURIHost, "docs.example.com", addr)
-			code, _ := obtainAuthCode(t, browser, addr, query)
+			code, _ := obtainAuthCode(t, browser, query)
 			status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 			require.Equal(t, http.StatusOK, status, "token exchange failed: %v", tok)
 			accessToken, _ := tok["access_token"].(string)

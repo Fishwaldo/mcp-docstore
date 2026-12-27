@@ -40,6 +40,8 @@ const (
 	FieldExpiresAt = "expires_at"
 	// FieldUsed holds the string denoting the used field in the database.
 	FieldUsed = "used"
+	// FieldIdentityOnly holds the string denoting the identity_only field in the database.
+	FieldIdentityOnly = "identity_only"
 	// Table holds the table name of the oauthauthcode in the database.
 	Table = "oauth_auth_codes"
 )
@@ -60,6 +62,7 @@ var Columns = []string{
 	FieldProviderToken,
 	FieldExpiresAt,
 	FieldUsed,
+	FieldIdentityOnly,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -85,6 +88,8 @@ var (
 	UserIDValidator func(string) error
 	// DefaultUsed holds the default value on creation for the "used" field.
 	DefaultUsed bool
+	// DefaultIdentityOnly holds the default value on creation for the "identity_only" field.
+	DefaultIdentityOnly bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -160,4 +165,9 @@ func ByExpiresAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUsed orders the results by the used field.
 func ByUsed(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUsed, opts...).ToFunc()
+}
+
+// ByIdentityOnly orders the results by the identity_only field.
+func ByIdentityOnly(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdentityOnly, opts...).ToFunc()
 }

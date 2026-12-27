@@ -6,6 +6,7 @@ package entstore
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/giantswarm/mcp-oauth/storage"
@@ -76,7 +77,7 @@ func (s *Store) GetTokenMetadata(tokenID string) (*storage.TokenMetadata, error)
 		Only(context.Background())
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, errors.New("token metadata not found")
+			return nil, fmt.Errorf("token metadata: %w", storage.ErrTokenNotFound)
 		}
 		return nil, err
 	}

@@ -43,6 +43,26 @@ func (_u *OAuthClientUpdate) SetNillableClientSecretHash(v *string) *OAuthClient
 	return _u
 }
 
+// SetClientSecretEncrypted sets the "client_secret_encrypted" field.
+func (_u *OAuthClientUpdate) SetClientSecretEncrypted(v string) *OAuthClientUpdate {
+	_u.mutation.SetClientSecretEncrypted(v)
+	return _u
+}
+
+// SetNillableClientSecretEncrypted sets the "client_secret_encrypted" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableClientSecretEncrypted(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetClientSecretEncrypted(*v)
+	}
+	return _u
+}
+
+// ClearClientSecretEncrypted clears the value of the "client_secret_encrypted" field.
+func (_u *OAuthClientUpdate) ClearClientSecretEncrypted() *OAuthClientUpdate {
+	_u.mutation.ClearClientSecretEncrypted()
+	return _u
+}
+
 // SetClientType sets the "client_type" field.
 func (_u *OAuthClientUpdate) SetClientType(v string) *OAuthClientUpdate {
 	_u.mutation.SetClientType(v)
@@ -80,6 +100,46 @@ func (_u *OAuthClientUpdate) SetNillableTokenEndpointAuthMethod(v *string) *OAut
 	if v != nil {
 		_u.SetTokenEndpointAuthMethod(*v)
 	}
+	return _u
+}
+
+// SetTokenEndpointAuthSigningAlg sets the "token_endpoint_auth_signing_alg" field.
+func (_u *OAuthClientUpdate) SetTokenEndpointAuthSigningAlg(v string) *OAuthClientUpdate {
+	_u.mutation.SetTokenEndpointAuthSigningAlg(v)
+	return _u
+}
+
+// SetNillableTokenEndpointAuthSigningAlg sets the "token_endpoint_auth_signing_alg" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableTokenEndpointAuthSigningAlg(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetTokenEndpointAuthSigningAlg(*v)
+	}
+	return _u
+}
+
+// ClearTokenEndpointAuthSigningAlg clears the value of the "token_endpoint_auth_signing_alg" field.
+func (_u *OAuthClientUpdate) ClearTokenEndpointAuthSigningAlg() *OAuthClientUpdate {
+	_u.mutation.ClearTokenEndpointAuthSigningAlg()
+	return _u
+}
+
+// SetJwks sets the "jwks" field.
+func (_u *OAuthClientUpdate) SetJwks(v string) *OAuthClientUpdate {
+	_u.mutation.SetJwks(v)
+	return _u
+}
+
+// SetNillableJwks sets the "jwks" field if the given value is not nil.
+func (_u *OAuthClientUpdate) SetNillableJwks(v *string) *OAuthClientUpdate {
+	if v != nil {
+		_u.SetJwks(*v)
+	}
+	return _u
+}
+
+// ClearJwks clears the value of the "jwks" field.
+func (_u *OAuthClientUpdate) ClearJwks() *OAuthClientUpdate {
+	_u.mutation.ClearJwks()
 	return _u
 }
 
@@ -255,6 +315,12 @@ func (_u *OAuthClientUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if value, ok := _u.mutation.ClientSecretHash(); ok {
 		_spec.SetField(oauthclient.FieldClientSecretHash, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ClientSecretEncrypted(); ok {
+		_spec.SetField(oauthclient.FieldClientSecretEncrypted, field.TypeString, value)
+	}
+	if _u.mutation.ClientSecretEncryptedCleared() {
+		_spec.ClearField(oauthclient.FieldClientSecretEncrypted, field.TypeString)
+	}
 	if value, ok := _u.mutation.ClientType(); ok {
 		_spec.SetField(oauthclient.FieldClientType, field.TypeString, value)
 	}
@@ -268,6 +334,18 @@ func (_u *OAuthClientUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.TokenEndpointAuthMethod(); ok {
 		_spec.SetField(oauthclient.FieldTokenEndpointAuthMethod, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TokenEndpointAuthSigningAlg(); ok {
+		_spec.SetField(oauthclient.FieldTokenEndpointAuthSigningAlg, field.TypeString, value)
+	}
+	if _u.mutation.TokenEndpointAuthSigningAlgCleared() {
+		_spec.ClearField(oauthclient.FieldTokenEndpointAuthSigningAlg, field.TypeString)
+	}
+	if value, ok := _u.mutation.Jwks(); ok {
+		_spec.SetField(oauthclient.FieldJwks, field.TypeString, value)
+	}
+	if _u.mutation.JwksCleared() {
+		_spec.ClearField(oauthclient.FieldJwks, field.TypeString)
 	}
 	if value, ok := _u.mutation.GrantTypes(); ok {
 		_spec.SetField(oauthclient.FieldGrantTypes, field.TypeJSON, value)
@@ -345,6 +423,26 @@ func (_u *OAuthClientUpdateOne) SetNillableClientSecretHash(v *string) *OAuthCli
 	return _u
 }
 
+// SetClientSecretEncrypted sets the "client_secret_encrypted" field.
+func (_u *OAuthClientUpdateOne) SetClientSecretEncrypted(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetClientSecretEncrypted(v)
+	return _u
+}
+
+// SetNillableClientSecretEncrypted sets the "client_secret_encrypted" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableClientSecretEncrypted(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetClientSecretEncrypted(*v)
+	}
+	return _u
+}
+
+// ClearClientSecretEncrypted clears the value of the "client_secret_encrypted" field.
+func (_u *OAuthClientUpdateOne) ClearClientSecretEncrypted() *OAuthClientUpdateOne {
+	_u.mutation.ClearClientSecretEncrypted()
+	return _u
+}
+
 // SetClientType sets the "client_type" field.
 func (_u *OAuthClientUpdateOne) SetClientType(v string) *OAuthClientUpdateOne {
 	_u.mutation.SetClientType(v)
@@ -382,6 +480,46 @@ func (_u *OAuthClientUpdateOne) SetNillableTokenEndpointAuthMethod(v *string) *O
 	if v != nil {
 		_u.SetTokenEndpointAuthMethod(*v)
 	}
+	return _u
+}
+
+// SetTokenEndpointAuthSigningAlg sets the "token_endpoint_auth_signing_alg" field.
+func (_u *OAuthClientUpdateOne) SetTokenEndpointAuthSigningAlg(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetTokenEndpointAuthSigningAlg(v)
+	return _u
+}
+
+// SetNillableTokenEndpointAuthSigningAlg sets the "token_endpoint_auth_signing_alg" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableTokenEndpointAuthSigningAlg(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetTokenEndpointAuthSigningAlg(*v)
+	}
+	return _u
+}
+
+// ClearTokenEndpointAuthSigningAlg clears the value of the "token_endpoint_auth_signing_alg" field.
+func (_u *OAuthClientUpdateOne) ClearTokenEndpointAuthSigningAlg() *OAuthClientUpdateOne {
+	_u.mutation.ClearTokenEndpointAuthSigningAlg()
+	return _u
+}
+
+// SetJwks sets the "jwks" field.
+func (_u *OAuthClientUpdateOne) SetJwks(v string) *OAuthClientUpdateOne {
+	_u.mutation.SetJwks(v)
+	return _u
+}
+
+// SetNillableJwks sets the "jwks" field if the given value is not nil.
+func (_u *OAuthClientUpdateOne) SetNillableJwks(v *string) *OAuthClientUpdateOne {
+	if v != nil {
+		_u.SetJwks(*v)
+	}
+	return _u
+}
+
+// ClearJwks clears the value of the "jwks" field.
+func (_u *OAuthClientUpdateOne) ClearJwks() *OAuthClientUpdateOne {
+	_u.mutation.ClearJwks()
 	return _u
 }
 
@@ -587,6 +725,12 @@ func (_u *OAuthClientUpdateOne) sqlSave(ctx context.Context) (_node *OAuthClient
 	if value, ok := _u.mutation.ClientSecretHash(); ok {
 		_spec.SetField(oauthclient.FieldClientSecretHash, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ClientSecretEncrypted(); ok {
+		_spec.SetField(oauthclient.FieldClientSecretEncrypted, field.TypeString, value)
+	}
+	if _u.mutation.ClientSecretEncryptedCleared() {
+		_spec.ClearField(oauthclient.FieldClientSecretEncrypted, field.TypeString)
+	}
 	if value, ok := _u.mutation.ClientType(); ok {
 		_spec.SetField(oauthclient.FieldClientType, field.TypeString, value)
 	}
@@ -600,6 +744,18 @@ func (_u *OAuthClientUpdateOne) sqlSave(ctx context.Context) (_node *OAuthClient
 	}
 	if value, ok := _u.mutation.TokenEndpointAuthMethod(); ok {
 		_spec.SetField(oauthclient.FieldTokenEndpointAuthMethod, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.TokenEndpointAuthSigningAlg(); ok {
+		_spec.SetField(oauthclient.FieldTokenEndpointAuthSigningAlg, field.TypeString, value)
+	}
+	if _u.mutation.TokenEndpointAuthSigningAlgCleared() {
+		_spec.ClearField(oauthclient.FieldTokenEndpointAuthSigningAlg, field.TypeString)
+	}
+	if value, ok := _u.mutation.Jwks(); ok {
+		_spec.SetField(oauthclient.FieldJwks, field.TypeString, value)
+	}
+	if _u.mutation.JwksCleared() {
+		_spec.ClearField(oauthclient.FieldJwks, field.TypeString)
 	}
 	if value, ok := _u.mutation.GrantTypes(); ok {
 		_spec.SetField(oauthclient.FieldGrantTypes, field.TypeJSON, value)

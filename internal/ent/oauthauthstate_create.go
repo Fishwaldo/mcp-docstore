@@ -149,6 +149,68 @@ func (_c *OAuthAuthStateCreate) SetNillableNonce(v *string) *OAuthAuthStateCreat
 	return _c
 }
 
+// SetBrowserBinding sets the "browser_binding" field.
+func (_c *OAuthAuthStateCreate) SetBrowserBinding(v string) *OAuthAuthStateCreate {
+	_c.mutation.SetBrowserBinding(v)
+	return _c
+}
+
+// SetNillableBrowserBinding sets the "browser_binding" field if the given value is not nil.
+func (_c *OAuthAuthStateCreate) SetNillableBrowserBinding(v *string) *OAuthAuthStateCreate {
+	if v != nil {
+		_c.SetBrowserBinding(*v)
+	}
+	return _c
+}
+
+// SetConsentApproved sets the "consent_approved" field.
+func (_c *OAuthAuthStateCreate) SetConsentApproved(v bool) *OAuthAuthStateCreate {
+	_c.mutation.SetConsentApproved(v)
+	return _c
+}
+
+// SetNillableConsentApproved sets the "consent_approved" field if the given value is not nil.
+func (_c *OAuthAuthStateCreate) SetNillableConsentApproved(v *bool) *OAuthAuthStateCreate {
+	if v != nil {
+		_c.SetConsentApproved(*v)
+	}
+	return _c
+}
+
+// SetUpstreamScopes sets the "upstream_scopes" field.
+func (_c *OAuthAuthStateCreate) SetUpstreamScopes(v []string) *OAuthAuthStateCreate {
+	_c.mutation.SetUpstreamScopes(v)
+	return _c
+}
+
+// SetPrompt sets the "prompt" field.
+func (_c *OAuthAuthStateCreate) SetPrompt(v string) *OAuthAuthStateCreate {
+	_c.mutation.SetPrompt(v)
+	return _c
+}
+
+// SetNillablePrompt sets the "prompt" field if the given value is not nil.
+func (_c *OAuthAuthStateCreate) SetNillablePrompt(v *string) *OAuthAuthStateCreate {
+	if v != nil {
+		_c.SetPrompt(*v)
+	}
+	return _c
+}
+
+// SetIdentityOnly sets the "identity_only" field.
+func (_c *OAuthAuthStateCreate) SetIdentityOnly(v bool) *OAuthAuthStateCreate {
+	_c.mutation.SetIdentityOnly(v)
+	return _c
+}
+
+// SetNillableIdentityOnly sets the "identity_only" field if the given value is not nil.
+func (_c *OAuthAuthStateCreate) SetNillableIdentityOnly(v *bool) *OAuthAuthStateCreate {
+	if v != nil {
+		_c.SetIdentityOnly(*v)
+	}
+	return _c
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (_c *OAuthAuthStateCreate) SetExpiresAt(v time.Time) *OAuthAuthStateCreate {
 	_c.mutation.SetExpiresAt(v)
@@ -208,6 +270,14 @@ func (_c *OAuthAuthStateCreate) defaults() {
 		v := oauthauthstate.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
+	if _, ok := _c.mutation.ConsentApproved(); !ok {
+		v := oauthauthstate.DefaultConsentApproved
+		_c.mutation.SetConsentApproved(v)
+	}
+	if _, ok := _c.mutation.IdentityOnly(); !ok {
+		v := oauthauthstate.DefaultIdentityOnly
+		_c.mutation.SetIdentityOnly(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := oauthauthstate.DefaultID()
 		_c.mutation.SetID(v)
@@ -258,6 +328,12 @@ func (_c *OAuthAuthStateCreate) check() error {
 		if err := oauthauthstate.ProviderCodeVerifierValidator(v); err != nil {
 			return &ValidationError{Name: "provider_code_verifier", err: fmt.Errorf(`ent: validator failed for field "OAuthAuthState.provider_code_verifier": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.ConsentApproved(); !ok {
+		return &ValidationError{Name: "consent_approved", err: errors.New(`ent: missing required field "OAuthAuthState.consent_approved"`)}
+	}
+	if _, ok := _c.mutation.IdentityOnly(); !ok {
+		return &ValidationError{Name: "identity_only", err: errors.New(`ent: missing required field "OAuthAuthState.identity_only"`)}
 	}
 	if _, ok := _c.mutation.ExpiresAt(); !ok {
 		return &ValidationError{Name: "expires_at", err: errors.New(`ent: missing required field "OAuthAuthState.expires_at"`)}
@@ -344,6 +420,26 @@ func (_c *OAuthAuthStateCreate) createSpec() (*OAuthAuthState, *sqlgraph.CreateS
 	if value, ok := _c.mutation.Nonce(); ok {
 		_spec.SetField(oauthauthstate.FieldNonce, field.TypeString, value)
 		_node.Nonce = value
+	}
+	if value, ok := _c.mutation.BrowserBinding(); ok {
+		_spec.SetField(oauthauthstate.FieldBrowserBinding, field.TypeString, value)
+		_node.BrowserBinding = value
+	}
+	if value, ok := _c.mutation.ConsentApproved(); ok {
+		_spec.SetField(oauthauthstate.FieldConsentApproved, field.TypeBool, value)
+		_node.ConsentApproved = value
+	}
+	if value, ok := _c.mutation.UpstreamScopes(); ok {
+		_spec.SetField(oauthauthstate.FieldUpstreamScopes, field.TypeJSON, value)
+		_node.UpstreamScopes = value
+	}
+	if value, ok := _c.mutation.Prompt(); ok {
+		_spec.SetField(oauthauthstate.FieldPrompt, field.TypeString, value)
+		_node.Prompt = value
+	}
+	if value, ok := _c.mutation.IdentityOnly(); ok {
+		_spec.SetField(oauthauthstate.FieldIdentityOnly, field.TypeBool, value)
+		_node.IdentityOnly = value
 	}
 	if value, ok := _c.mutation.ExpiresAt(); ok {
 		_spec.SetField(oauthauthstate.FieldExpiresAt, field.TypeTime, value)

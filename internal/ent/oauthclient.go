@@ -25,12 +25,18 @@ type OAuthClient struct {
 	ClientID string `json:"client_id,omitempty"`
 	// ClientSecretHash holds the value of the "client_secret_hash" field.
 	ClientSecretHash string `json:"-"`
+	// ClientSecretEncrypted holds the value of the "client_secret_encrypted" field.
+	ClientSecretEncrypted string `json:"-"`
 	// ClientType holds the value of the "client_type" field.
 	ClientType string `json:"client_type,omitempty"`
 	// RedirectUris holds the value of the "redirect_uris" field.
 	RedirectUris []string `json:"redirect_uris,omitempty"`
 	// TokenEndpointAuthMethod holds the value of the "token_endpoint_auth_method" field.
 	TokenEndpointAuthMethod string `json:"token_endpoint_auth_method,omitempty"`
+	// TokenEndpointAuthSigningAlg holds the value of the "token_endpoint_auth_signing_alg" field.
+	TokenEndpointAuthSigningAlg string `json:"token_endpoint_auth_signing_alg,omitempty"`
+	// Jwks holds the value of the "jwks" field.
+	Jwks string `json:"jwks,omitempty"`
 	// GrantTypes holds the value of the "grant_types" field.
 	GrantTypes []string `json:"grant_types,omitempty"`
 	// ResponseTypes holds the value of the "response_types" field.
@@ -55,7 +61,7 @@ func (*OAuthClient) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case oauthclient.FieldRedirectUris, oauthclient.FieldGrantTypes, oauthclient.FieldResponseTypes, oauthclient.FieldScopes:
 			values[i] = new([]byte)
-		case oauthclient.FieldClientID, oauthclient.FieldClientSecretHash, oauthclient.FieldClientType, oauthclient.FieldTokenEndpointAuthMethod, oauthclient.FieldClientName, oauthclient.FieldRegistrationAccessTokenHash, oauthclient.FieldRegistrationIP:
+		case oauthclient.FieldClientID, oauthclient.FieldClientSecretHash, oauthclient.FieldClientSecretEncrypted, oauthclient.FieldClientType, oauthclient.FieldTokenEndpointAuthMethod, oauthclient.FieldTokenEndpointAuthSigningAlg, oauthclient.FieldJwks, oauthclient.FieldClientName, oauthclient.FieldRegistrationAccessTokenHash, oauthclient.FieldRegistrationIP:
 			values[i] = new(sql.NullString)
 		case oauthclient.FieldCreatedAt, oauthclient.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -100,6 +106,12 @@ func (_m *OAuthClient) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ClientSecretHash = value.String
 			}
+		case oauthclient.FieldClientSecretEncrypted:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field client_secret_encrypted", values[i])
+			} else if value.Valid {
+				_m.ClientSecretEncrypted = value.String
+			}
 		case oauthclient.FieldClientType:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field client_type", values[i])
@@ -119,6 +131,18 @@ func (_m *OAuthClient) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field token_endpoint_auth_method", values[i])
 			} else if value.Valid {
 				_m.TokenEndpointAuthMethod = value.String
+			}
+		case oauthclient.FieldTokenEndpointAuthSigningAlg:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field token_endpoint_auth_signing_alg", values[i])
+			} else if value.Valid {
+				_m.TokenEndpointAuthSigningAlg = value.String
+			}
+		case oauthclient.FieldJwks:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field jwks", values[i])
+			} else if value.Valid {
+				_m.Jwks = value.String
 			}
 		case oauthclient.FieldGrantTypes:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -212,6 +236,8 @@ func (_m *OAuthClient) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("client_secret_hash=<sensitive>")
 	builder.WriteString(", ")
+	builder.WriteString("client_secret_encrypted=<sensitive>")
+	builder.WriteString(", ")
 	builder.WriteString("client_type=")
 	builder.WriteString(_m.ClientType)
 	builder.WriteString(", ")
@@ -220,6 +246,12 @@ func (_m *OAuthClient) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("token_endpoint_auth_method=")
 	builder.WriteString(_m.TokenEndpointAuthMethod)
+	builder.WriteString(", ")
+	builder.WriteString("token_endpoint_auth_signing_alg=")
+	builder.WriteString(_m.TokenEndpointAuthSigningAlg)
+	builder.WriteString(", ")
+	builder.WriteString("jwks=")
+	builder.WriteString(_m.Jwks)
 	builder.WriteString(", ")
 	builder.WriteString("grant_types=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GrantTypes))

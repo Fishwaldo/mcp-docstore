@@ -20,12 +20,18 @@ const (
 	FieldClientID = "client_id"
 	// FieldClientSecretHash holds the string denoting the client_secret_hash field in the database.
 	FieldClientSecretHash = "client_secret_hash"
+	// FieldClientSecretEncrypted holds the string denoting the client_secret_encrypted field in the database.
+	FieldClientSecretEncrypted = "client_secret_encrypted"
 	// FieldClientType holds the string denoting the client_type field in the database.
 	FieldClientType = "client_type"
 	// FieldRedirectUris holds the string denoting the redirect_uris field in the database.
 	FieldRedirectUris = "redirect_uris"
 	// FieldTokenEndpointAuthMethod holds the string denoting the token_endpoint_auth_method field in the database.
 	FieldTokenEndpointAuthMethod = "token_endpoint_auth_method"
+	// FieldTokenEndpointAuthSigningAlg holds the string denoting the token_endpoint_auth_signing_alg field in the database.
+	FieldTokenEndpointAuthSigningAlg = "token_endpoint_auth_signing_alg"
+	// FieldJwks holds the string denoting the jwks field in the database.
+	FieldJwks = "jwks"
 	// FieldGrantTypes holds the string denoting the grant_types field in the database.
 	FieldGrantTypes = "grant_types"
 	// FieldResponseTypes holds the string denoting the response_types field in the database.
@@ -50,9 +56,12 @@ var Columns = []string{
 	FieldCreatedAt,
 	FieldClientID,
 	FieldClientSecretHash,
+	FieldClientSecretEncrypted,
 	FieldClientType,
 	FieldRedirectUris,
 	FieldTokenEndpointAuthMethod,
+	FieldTokenEndpointAuthSigningAlg,
+	FieldJwks,
 	FieldGrantTypes,
 	FieldResponseTypes,
 	FieldClientName,
@@ -114,6 +123,11 @@ func ByClientSecretHash(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClientSecretHash, opts...).ToFunc()
 }
 
+// ByClientSecretEncrypted orders the results by the client_secret_encrypted field.
+func ByClientSecretEncrypted(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClientSecretEncrypted, opts...).ToFunc()
+}
+
 // ByClientType orders the results by the client_type field.
 func ByClientType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClientType, opts...).ToFunc()
@@ -122,6 +136,16 @@ func ByClientType(opts ...sql.OrderTermOption) OrderOption {
 // ByTokenEndpointAuthMethod orders the results by the token_endpoint_auth_method field.
 func ByTokenEndpointAuthMethod(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTokenEndpointAuthMethod, opts...).ToFunc()
+}
+
+// ByTokenEndpointAuthSigningAlg orders the results by the token_endpoint_auth_signing_alg field.
+func ByTokenEndpointAuthSigningAlg(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTokenEndpointAuthSigningAlg, opts...).ToFunc()
+}
+
+// ByJwks orders the results by the jwks field.
+func ByJwks(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldJwks, opts...).ToFunc()
 }
 
 // ByClientName orders the results by the client_name field.

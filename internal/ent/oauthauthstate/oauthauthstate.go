@@ -38,6 +38,16 @@ const (
 	FieldProviderCodeVerifier = "provider_code_verifier"
 	// FieldNonce holds the string denoting the nonce field in the database.
 	FieldNonce = "nonce"
+	// FieldBrowserBinding holds the string denoting the browser_binding field in the database.
+	FieldBrowserBinding = "browser_binding"
+	// FieldConsentApproved holds the string denoting the consent_approved field in the database.
+	FieldConsentApproved = "consent_approved"
+	// FieldUpstreamScopes holds the string denoting the upstream_scopes field in the database.
+	FieldUpstreamScopes = "upstream_scopes"
+	// FieldPrompt holds the string denoting the prompt field in the database.
+	FieldPrompt = "prompt"
+	// FieldIdentityOnly holds the string denoting the identity_only field in the database.
+	FieldIdentityOnly = "identity_only"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
 	FieldExpiresAt = "expires_at"
 	// Table holds the table name of the oauthauthstate in the database.
@@ -59,6 +69,11 @@ var Columns = []string{
 	FieldProviderState,
 	FieldProviderCodeVerifier,
 	FieldNonce,
+	FieldBrowserBinding,
+	FieldConsentApproved,
+	FieldUpstreamScopes,
+	FieldPrompt,
+	FieldIdentityOnly,
 	FieldExpiresAt,
 }
 
@@ -85,6 +100,10 @@ var (
 	ProviderStateValidator func(string) error
 	// ProviderCodeVerifierValidator is a validator for the "provider_code_verifier" field. It is called by the builders before save.
 	ProviderCodeVerifierValidator func(string) error
+	// DefaultConsentApproved holds the default value on creation for the "consent_approved" field.
+	DefaultConsentApproved bool
+	// DefaultIdentityOnly holds the default value on creation for the "identity_only" field.
+	DefaultIdentityOnly bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -155,6 +174,26 @@ func ByProviderCodeVerifier(opts ...sql.OrderTermOption) OrderOption {
 // ByNonce orders the results by the nonce field.
 func ByNonce(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldNonce, opts...).ToFunc()
+}
+
+// ByBrowserBinding orders the results by the browser_binding field.
+func ByBrowserBinding(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBrowserBinding, opts...).ToFunc()
+}
+
+// ByConsentApproved orders the results by the consent_approved field.
+func ByConsentApproved(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldConsentApproved, opts...).ToFunc()
+}
+
+// ByPrompt orders the results by the prompt field.
+func ByPrompt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPrompt, opts...).ToFunc()
+}
+
+// ByIdentityOnly orders the results by the identity_only field.
+func ByIdentityOnly(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdentityOnly, opts...).ToFunc()
 }
 
 // ByExpiresAt orders the results by the expires_at field.

@@ -163,7 +163,7 @@ func TestNew_SucceedsAndJWTModeActive(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	cfg := baseConfig(issuerURL, rootCAs, true)
 
-	svc, err := New(context.Background(), cfg, st, km, entc, logger)
+	svc, err := New(context.Background(), cfg, st, km, logger)
 	require.NoError(t, err)
 	require.NotNil(t, svc)
 
@@ -186,7 +186,7 @@ func TestSeedWebClient_CreatesPublicClient(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	cfg := baseConfig(issuerURL, rootCAs, true)
 
-	svc, err := New(context.Background(), cfg, st, km, entc, logger)
+	svc, err := New(context.Background(), cfg, st, km, logger)
 	require.NoError(t, err)
 	defer svc.Close()
 
@@ -214,7 +214,7 @@ func TestSeedWebClient_SecondCallDoesNotRewrite(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	cfg := baseConfig(issuerURL, rootCAs, true)
 
-	svc, err := New(context.Background(), cfg, st, km, entc, logger)
+	svc, err := New(context.Background(), cfg, st, km, logger)
 	require.NoError(t, err)
 	defer svc.Close()
 
@@ -243,7 +243,7 @@ func TestSeedWebClient_MismatchedShapeIsReseeded(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	cfg := baseConfig(issuerURL, rootCAs, true)
 
-	svc, err := New(context.Background(), cfg, st, km, entc, logger)
+	svc, err := New(context.Background(), cfg, st, km, logger)
 	require.NoError(t, err)
 	defer svc.Close()
 
@@ -282,7 +282,7 @@ func TestRateLimiters_WiredAndStoppedByClose(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	cfg := baseConfig(issuerURL, rootCAs, true)
 
-	svc, err := New(context.Background(), cfg, st, km, entc, logger)
+	svc, err := New(context.Background(), cfg, st, km, logger)
 	require.NoError(t, err)
 
 	require.NotNil(t, svc.rateLimiter, "New must retain the per-IP rate limiter it wires into server.Config")
@@ -304,7 +304,7 @@ func TestClose_SafeToCallTwice(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	cfg := baseConfig(issuerURL, rootCAs, true)
 
-	svc, err := New(context.Background(), cfg, st, km, entc, logger)
+	svc, err := New(context.Background(), cfg, st, km, logger)
 	require.NoError(t, err)
 
 	svc.Close()
@@ -323,7 +323,7 @@ func TestNew_AllowPrivateIPTogglesWarnLog(t *testing.T) {
 		logger := slog.New(rec)
 		cfg := baseConfig(issuerURL, rootCAs, true)
 
-		_, err := New(context.Background(), cfg, st, km, entc, logger)
+		_, err := New(context.Background(), cfg, st, km, logger)
 		require.NoError(t, err)
 		require.True(t, rec.hasMessageContaining(slog.LevelWarn, "SSRF protection relaxed"))
 	})
@@ -338,7 +338,7 @@ func TestNew_AllowPrivateIPTogglesWarnLog(t *testing.T) {
 		// the warning, not a successful build.
 		cfg := baseConfig(issuerURL, nil, false)
 
-		_, _ = New(context.Background(), cfg, st, km, entc, logger)
+		_, _ = New(context.Background(), cfg, st, km, logger)
 		require.False(t, rec.hasMessageContaining(slog.LevelWarn, "SSRF protection relaxed"))
 	})
 }
@@ -356,7 +356,7 @@ func TestNew_AllowPrivateIPRedirectsTogglesWarnLog(t *testing.T) {
 		cfg := baseConfig(issuerURL, rootCAs, true) // AllowPrivateIP true so RootCAs is honored and build succeeds
 		cfg.AllowPrivateIPRedirects = true
 
-		_, err := New(context.Background(), cfg, st, km, entc, logger)
+		_, err := New(context.Background(), cfg, st, km, logger)
 		require.NoError(t, err)
 		require.True(t, rec.hasMessageContaining(slog.LevelWarn, "redirect URI SSRF protection relaxed"))
 	})
@@ -368,7 +368,7 @@ func TestNew_AllowPrivateIPRedirectsTogglesWarnLog(t *testing.T) {
 		cfg := baseConfig(issuerURL, rootCAs, true)
 		cfg.AllowPrivateIPRedirects = false
 
-		_, err := New(context.Background(), cfg, st, km, entc, logger)
+		_, err := New(context.Background(), cfg, st, km, logger)
 		require.NoError(t, err)
 		require.False(t, rec.hasMessageContaining(slog.LevelWarn, "redirect URI SSRF protection relaxed"))
 	})

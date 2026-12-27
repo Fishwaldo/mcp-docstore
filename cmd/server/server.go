@@ -124,16 +124,6 @@ func Run(ctx context.Context, args []string, logger *slog.Logger) error {
 	}
 	ost := entstore.New(entc, enc, 24*time.Hour)
 
-	// cookieSecure governs the AS's consent cookie. config.Load defaults cfg.OAuth.CookieSecure
-	// to true, so this only ever turns false via an explicit operator opt-out.
-	cookieSecure := true
-	if cfg.OAuth.CookieSecure != nil {
-		cookieSecure = *cfg.OAuth.CookieSecure
-	}
-	if !cookieSecure {
-		logger.Warn("oauth cookie_secure is false; the consent cookie will be sent over plain HTTP — use only for local development")
-	}
-
 	asvc, err := oauthsrv.New(ctx, oauthsrv.Config{
 		PublicURL:               cfg.PublicURL,
 		UpstreamIssuer:          cfg.OIDC.Issuer,
@@ -151,8 +141,7 @@ func Run(ctx context.Context, args []string, logger *slog.Logger) error {
 		EnableClientManagement:  cfg.OAuth.EnableClientManagement != nil && *cfg.OAuth.EnableClientManagement,
 		TrustProxy:              cfg.OAuth.TrustProxy,
 		TrustedProxyCount:       cfg.OAuth.TrustedProxyCount,
-		CookieSecure:            cookieSecure,
-	}, ost, km, entc, logger)
+	}, ost, km, logger)
 	if err != nil {
 		return err
 	}

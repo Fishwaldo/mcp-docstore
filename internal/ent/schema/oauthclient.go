@@ -27,9 +27,12 @@ func (OAuthClient) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("client_id").Unique().Immutable().NotEmpty(),
 		field.String("client_secret_hash").Sensitive(),
+		field.Text("client_secret_encrypted").Sensitive().Optional(),
 		field.String("client_type").NotEmpty(),
 		field.JSON("redirect_uris", []string{}),
 		field.String("token_endpoint_auth_method").NotEmpty(),
+		field.String("token_endpoint_auth_signing_alg").Optional(),
+		field.Text("jwks").Optional(),
 		field.JSON("grant_types", []string{}),
 		field.JSON("response_types", []string{}),
 		field.String("client_name").NotEmpty(),

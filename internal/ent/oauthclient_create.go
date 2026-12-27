@@ -47,6 +47,20 @@ func (_c *OAuthClientCreate) SetClientSecretHash(v string) *OAuthClientCreate {
 	return _c
 }
 
+// SetClientSecretEncrypted sets the "client_secret_encrypted" field.
+func (_c *OAuthClientCreate) SetClientSecretEncrypted(v string) *OAuthClientCreate {
+	_c.mutation.SetClientSecretEncrypted(v)
+	return _c
+}
+
+// SetNillableClientSecretEncrypted sets the "client_secret_encrypted" field if the given value is not nil.
+func (_c *OAuthClientCreate) SetNillableClientSecretEncrypted(v *string) *OAuthClientCreate {
+	if v != nil {
+		_c.SetClientSecretEncrypted(*v)
+	}
+	return _c
+}
+
 // SetClientType sets the "client_type" field.
 func (_c *OAuthClientCreate) SetClientType(v string) *OAuthClientCreate {
 	_c.mutation.SetClientType(v)
@@ -62,6 +76,34 @@ func (_c *OAuthClientCreate) SetRedirectUris(v []string) *OAuthClientCreate {
 // SetTokenEndpointAuthMethod sets the "token_endpoint_auth_method" field.
 func (_c *OAuthClientCreate) SetTokenEndpointAuthMethod(v string) *OAuthClientCreate {
 	_c.mutation.SetTokenEndpointAuthMethod(v)
+	return _c
+}
+
+// SetTokenEndpointAuthSigningAlg sets the "token_endpoint_auth_signing_alg" field.
+func (_c *OAuthClientCreate) SetTokenEndpointAuthSigningAlg(v string) *OAuthClientCreate {
+	_c.mutation.SetTokenEndpointAuthSigningAlg(v)
+	return _c
+}
+
+// SetNillableTokenEndpointAuthSigningAlg sets the "token_endpoint_auth_signing_alg" field if the given value is not nil.
+func (_c *OAuthClientCreate) SetNillableTokenEndpointAuthSigningAlg(v *string) *OAuthClientCreate {
+	if v != nil {
+		_c.SetTokenEndpointAuthSigningAlg(*v)
+	}
+	return _c
+}
+
+// SetJwks sets the "jwks" field.
+func (_c *OAuthClientCreate) SetJwks(v string) *OAuthClientCreate {
+	_c.mutation.SetJwks(v)
+	return _c
+}
+
+// SetNillableJwks sets the "jwks" field if the given value is not nil.
+func (_c *OAuthClientCreate) SetNillableJwks(v *string) *OAuthClientCreate {
+	if v != nil {
+		_c.SetJwks(*v)
+	}
 	return _c
 }
 
@@ -296,6 +338,10 @@ func (_c *OAuthClientCreate) createSpec() (*OAuthClient, *sqlgraph.CreateSpec) {
 		_spec.SetField(oauthclient.FieldClientSecretHash, field.TypeString, value)
 		_node.ClientSecretHash = value
 	}
+	if value, ok := _c.mutation.ClientSecretEncrypted(); ok {
+		_spec.SetField(oauthclient.FieldClientSecretEncrypted, field.TypeString, value)
+		_node.ClientSecretEncrypted = value
+	}
 	if value, ok := _c.mutation.ClientType(); ok {
 		_spec.SetField(oauthclient.FieldClientType, field.TypeString, value)
 		_node.ClientType = value
@@ -307,6 +353,14 @@ func (_c *OAuthClientCreate) createSpec() (*OAuthClient, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.TokenEndpointAuthMethod(); ok {
 		_spec.SetField(oauthclient.FieldTokenEndpointAuthMethod, field.TypeString, value)
 		_node.TokenEndpointAuthMethod = value
+	}
+	if value, ok := _c.mutation.TokenEndpointAuthSigningAlg(); ok {
+		_spec.SetField(oauthclient.FieldTokenEndpointAuthSigningAlg, field.TypeString, value)
+		_node.TokenEndpointAuthSigningAlg = value
+	}
+	if value, ok := _c.mutation.Jwks(); ok {
+		_spec.SetField(oauthclient.FieldJwks, field.TypeString, value)
+		_node.Jwks = value
 	}
 	if value, ok := _c.mutation.GrantTypes(); ok {
 		_spec.SetField(oauthclient.FieldGrantTypes, field.TypeJSON, value)
