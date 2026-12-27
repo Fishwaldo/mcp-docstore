@@ -5,7 +5,6 @@ package mcp
 
 import (
 	"context"
-	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -16,18 +15,17 @@ import (
 )
 
 // TestConfirmationOverHTTP drives every destructive tool through the Streamable HTTP
-// transport on both sides of the 2026-07-28 protocol, which replaced server-initiated
-// elicitation with input requests that the client answers by retrying the call. The SDK
-// serves that protocol only from a stateless handler; a stateful one, as cmd/server runs,
-// negotiates such clients down.
+// transport on both sides of the 2026-07-28 protocol, which dropped sessions and replaced
+// server-initiated elicitation with input requests that the client answers by retrying the
+// call. The prompt must reach the user either way.
 func TestConfirmationOverHTTP(t *testing.T) {
 	for _, tc := range []struct {
-		name, requested, negotiated string
-		stateless                   bool
+		name, version string
+		session       bool
 	}{
-		{"legacy", "2025-06-18", "2025-06-18", false},
-		{"negotiated-down", "2026-07-28", "2025-11-25", false},
-		{"stateless", "2026-07-28", "2026-07-28", true},
+		{"legacy", "2025-06-18", true},
+		{"last-with-sessions", "2025-11-25", true},
+		{"stateless", "2026-07-28", false},
 	} {
 		for _, action := range []string{"accept", "decline", "cancel"} {
 			for _, tool := range []string{"delete_document", "delete_project", "restore_snapshot"} {
@@ -41,8 +39,7 @@ func TestConfirmationOverHTTP(t *testing.T) {
 					require.NoError(t, err)
 
 					srv := NewMCPServer(svc, func(*sdk.CallToolRequest) (store.Identity, bool) { return id, true }, nil, nil, "test", "")
-					httpSrv := httptest.NewServer(sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return srv },
-						&sdk.StreamableHTTPOptions{Stateless: tc.stateless}))
+					httpSrv := httptest.NewServer(NewHTTPHandler(srv, sdk.StreamableHTTPOptions{}))
 					t.Cleanup(httpSrv.Close)
 
 					var prompts []string
@@ -53,10 +50,11 @@ func TestConfirmationOverHTTP(t *testing.T) {
 						},
 					})
 					cs, err := client.Connect(ctx, &sdk.StreamableClientTransport{Endpoint: httpSrv.URL},
-						&sdk.ClientSessionOptions{ProtocolVersion: tc.requested})
+						&sdk.ClientSessionOptions{ProtocolVersion: tc.version})
 					require.NoError(t, err)
 					t.Cleanup(func() { cs.Close() })
-					require.Equal(t, tc.negotiated, cs.InitializeResult().ProtocolVersion)
+					require.Equal(t, tc.version, cs.InitializeResult().ProtocolVersion)
+					require.Equal(t, tc.session, cs.ID() != "")
 
 					args := map[string]map[string]any{
 						"delete_document":  {"document_id": d.ID.String()},

@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -50,6 +51,26 @@ func TestLoggingMiddlewareToolCall(t *testing.T) {
 	require.Equal(t, "p-1", args["project_id"])
 	require.Equal(t, float64(5), args["limit"])
 	require.NotContains(t, args, "body") // free-text content is never logged
+}
+
+func TestLoggingMiddlewareIdentifiesClient(t *testing.T) {
+	logger, buf := logtest.New()
+	h := loggingMiddleware(logger)(func(context.Context, string, sdk.Request) (sdk.Result, error) {
+		return &sdk.CallToolResult{}, nil
+	})
+	req := toolReq(`{}`)
+	req.Params.Meta = sdk.Meta{
+		sdk.MetaKeyProtocolVersion: "2026-07-28",
+		sdk.MetaKeyClientInfo:      map[string]any{"name": strings.Repeat("n", 500), "version": "2.1"},
+	}
+	_, err := h(context.Background(), "tools/call", req)
+	require.NoError(t, err)
+
+	rec := logtest.Find(buf, "mcp_call")
+	require.NotNil(t, rec)
+	require.Equal(t, "2026-07-28", rec["protocol"])
+	require.Equal(t, strings.Repeat("n", 64), rec["client"])
+	require.Equal(t, "2.1", rec["client_version"])
 }
 
 func TestLoggingMiddlewareToolError(t *testing.T) {

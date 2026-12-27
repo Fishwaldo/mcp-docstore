@@ -68,7 +68,7 @@ public_url: "https://docs.example.com"     # public base URL; the OAuth issuer +
                                            # Used in discovery/protected-resource metadata, WWW-Authenticate, and icon URLs
 snapshot_retention: 10                     # versions kept per document (default 10)
 bleve_index_path: "./data/index.bleve"     # required; full-text index location
-session_timeout: 2m                        # reap idle Streamable HTTP MCP sessions (default 2m; must be positive)
+session_timeout: 2m                        # reap idle MCP sessions (default 2m; must be positive); only clients older than protocol 2026-07-28 have one
 max_request_bytes: 4194304                 # cap MCP request body bytes (default 4 MiB)
 
 logging:

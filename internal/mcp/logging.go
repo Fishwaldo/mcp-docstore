@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"strings"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -74,6 +75,14 @@ func callAttrs(method string, req sdk.Request, err error, dur time.Duration) []s
 			attrs = append(attrs, slog.String("session", id))
 		}
 	}
+	if c, ok := req.(clientDescriber); ok {
+		if v := c.ProtocolVersion(); v != "" {
+			attrs = append(attrs, slog.String("protocol", clip(v)))
+		}
+		if info := c.ClientInfo(); info != nil {
+			attrs = append(attrs, slog.String("client", clip(info.Name)), slog.String("client_version", clip(info.Version)))
+		}
+	}
 	if extra := req.GetExtra(); extra != nil && extra.TokenInfo != nil {
 		if id, ok := auth.IdentityFromTokenInfo(extra.TokenInfo); ok {
 			attrs = append(attrs,
@@ -102,6 +111,21 @@ func callAttrs(method string, req sdk.Request, err error, dur time.Duration) []s
 		attrs = append(attrs, slog.String("outcome", "ok"))
 	}
 	return attrs
+}
+
+// clientDescriber is implemented by every request the server receives.
+type clientDescriber interface {
+	ProtocolVersion() string
+	ClientInfo() *sdk.Implementation
+}
+
+// clip bounds a client-supplied value so it cannot bloat the log.
+func clip(s string) string {
+	const limit = 64
+	if len(s) > limit {
+		return strings.ToValidUTF8(s[:limit], "")
+	}
+	return s
 }
 
 // safeArgs extracts only allowlisted, scalar argument values from raw tool-call arguments.

@@ -169,14 +169,11 @@ func Run(ctx context.Context, args []string, logger *slog.Logger) error {
 		auth.NewResourceVerifier(verifier, resolver, st, logger, cfg.Logging.ClientIPHeader),
 		&mcpauth.RequireBearerTokenOptions{ResourceMetadataURL: cfg.PublicURL + metadataPath},
 	)
-	streamable := sdkmcp.NewStreamableHTTPHandler(
-		func(*http.Request) *sdkmcp.Server { return mcpServer },
-		&sdkmcp.StreamableHTTPOptions{
-			SessionTimeout:      cfg.SessionTimeout,
-			Logger:              logger,
-			MaxRequestBodyBytes: cfg.MaxRequestBytes,
-		},
-	)
+	streamable := imcp.NewHTTPHandler(mcpServer, sdkmcp.StreamableHTTPOptions{
+		SessionTimeout:      cfg.SessionTimeout,
+		Logger:              logger,
+		MaxRequestBodyBytes: cfg.MaxRequestBytes,
+	})
 
 	mux := http.NewServeMux()
 	mux.Handle("/icon-512.png", servePNG(assets.Icon512PNG))
