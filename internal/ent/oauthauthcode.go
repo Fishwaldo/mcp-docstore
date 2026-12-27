@@ -43,7 +43,9 @@ type OAuthAuthCode struct {
 	// ExpiresAt holds the value of the "expires_at" field.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
 	// Used holds the value of the "used" field.
-	Used         bool `json:"used,omitempty"`
+	Used bool `json:"used,omitempty"`
+	// IdentityOnly holds the value of the "identity_only" field.
+	IdentityOnly bool `json:"identity_only,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -52,7 +54,7 @@ func (*OAuthAuthCode) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case oauthauthcode.FieldUsed:
+		case oauthauthcode.FieldUsed, oauthauthcode.FieldIdentityOnly:
 			values[i] = new(sql.NullBool)
 		case oauthauthcode.FieldCode, oauthauthcode.FieldClientID, oauthauthcode.FieldRedirectURI, oauthauthcode.FieldScope, oauthauthcode.FieldResource, oauthauthcode.FieldAudience, oauthauthcode.FieldCodeChallenge, oauthauthcode.FieldCodeChallengeMethod, oauthauthcode.FieldUserID, oauthauthcode.FieldProviderToken:
 			values[i] = new(sql.NullString)
@@ -159,6 +161,12 @@ func (_m *OAuthAuthCode) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Used = value.Bool
 			}
+		case oauthauthcode.FieldIdentityOnly:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field identity_only", values[i])
+			} else if value.Valid {
+				_m.IdentityOnly = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -232,6 +240,9 @@ func (_m *OAuthAuthCode) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("used=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Used))
+	builder.WriteString(", ")
+	builder.WriteString("identity_only=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IdentityOnly))
 	builder.WriteByte(')')
 	return builder.String()
 }

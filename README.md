@@ -88,8 +88,6 @@ oidc:                                      # the UPSTREAM identity provider — 
   client_secret: "docstore-upstream-client-secret"  # redirect URI: {public_url}/oauth/callback
   scopes: ["openid", "profile", "email", "groups", "offline_access"]  # default; offline_access is REQUIRED for refresh
   discovery_timeout: 15s                   # bounds OIDC discovery + JWKS refresh calls (default 15s)
-  # allow_private_ip: false                # true ONLY for an internal IdP resolving to an RFC-1918/loopback address
-                                           # (relaxes SSRF protection on IdP calls; logged as a startup warning)
   # root_ca: "/etc/mcp-docstore/idp-ca.pem"  # extra CA PEM to trust for an internal IdP's TLS certificate
 
 oauth:                                     # the embedded OAuth 2.1 authorization server (always on)
@@ -98,7 +96,6 @@ oauth:                                     # the embedded OAuth 2.1 authorizatio
   registration: "open"                     # "open" (default; any client may dynamically register) | "allowlist"
   # registration_allowlist:                # required (>=1 https:// entry) when registration is "allowlist"
   #   - "https://client.example.com/callback"
-  cookie_secure: true                      # HTTPS-only consent cookie (default true); set false ONLY for local http dev
   sweep_interval: 1h                       # reap expired oauth rows: auth codes, refresh tokens, revocations (default 1h)
   trust_proxy: false                       # trust proxy X-Forwarded-* headers for client IP/scheme (default false)
   trusted_proxy_count: 1                   # proxy hops to peel off when trust_proxy is true (default 1)
@@ -198,10 +195,12 @@ No client registration, no client ID/secret to obtain. Just point your client at
   No `--client-id`, `--client-secret`, or `--callback-port` flags — open dynamic registration
   plus RFC 8252 loopback redirects handle it.
 
-The first time a given client connects, DocStore shows a one-time **consent screen** ("`<client
-name>` wants to sign you in through this server's identity provider") before forwarding to your
-upstream IdP login. Approval is remembered (cookie-based, ~90 days); the first-party web UI is
-exempt and never shows it.
+When a client connects, DocStore shows a **consent screen** naming the client, where it will send
+you, and what it asks for, before forwarding to your upstream IdP login. For a client with an
+`https://` redirect the approval is remembered in that browser for 30 days. A client that signs in
+through a loopback address (Claude Code and other native apps) asks on every full login, because
+any program on the machine could claim to be it; ordinary token refreshes never ask. The
+first-party web UI is exempt when `public_url` is an `https://` address other than localhost.
 
 #### For operators — deploy
 
@@ -226,7 +225,6 @@ oidc:
   issuer: "https://idp.example.com"
   client_id: "docstore-upstream-client-id"
   client_secret: "docstore-upstream-client-secret"
-  # allow_private_ip: true       # only for an internal IdP resolving to an RFC-1918/loopback address
   # root_ca: "/etc/mcp-docstore/idp-ca.pem"   # PEM for an internal CA signing the IdP's certificate
 
 oauth:
@@ -311,7 +309,7 @@ Any OAuth client — not just the bundled SPA — can reach `/api/*` through the
 1. **Register** (`POST /oauth/register`, RFC 7591 dynamic client registration) with your own
    redirect URI.
 2. **Authorize**: send the user's browser to `GET /oauth/authorize` with a PKCE challenge. Since
-   your client isn't first-party, the user sees DocStore's one-time consent page before being
+   your client isn't first-party, the user sees DocStore's consent page before being
    forwarded to the upstream IdP.
 3. **Exchange** the returned code at `POST /oauth/token` for an access + refresh token pair.
 4. **Call** `/api/*` with `Authorization: Bearer <access_token>` — the identical bearer pipeline
@@ -331,7 +329,8 @@ Two limitations to design around:
 > `web.scopes`, `web.cookie_secure`, `web.idle_timeout`, `web.absolute_timeout`,
 > `web.sweep_interval` — `web:` now has exactly one key, `enabled`. `web.cookie_secure` and
 > `web.sweep_interval` reappear, renamed and AS-wide rather than web-only, as
-> `oauth.cookie_secure` and `oauth.sweep_interval` (there is no idle/absolute session timeout to
+> `oauth.cookie_secure` (since removed too: the consent cookies are now HTTPS-only whenever
+> `public_url` is `https://`) and `oauth.sweep_interval` (there is no idle/absolute session timeout to
 > configure any more — the SPA's session lifetime is just its access/refresh token lifetimes).
 > Default token lifetimes also changed: `oauth.access_token_ttl` is now **15m** (was 1h) and
 > `oauth.refresh_token_ttl` is now **168h** / 7 days (was 720h / 30 days).
@@ -355,7 +354,7 @@ Layered, with each package owning one job:
 | `internal/config` | Viper config load + validation |
 | `internal/tenant` | email/domain → tenant resolution + admin lookup |
 | `internal/auth` | bearer verification of the server's own self-issued JWTs against in-process keys (shared by `/mcp` and `/api`) + email→tenant identity resolution |
-| `internal/oauthsrv` | embedded OAuth 2.1 authorization server: signing keys, upstream federation, consent gate, route mounting |
+| `internal/oauthsrv` | embedded OAuth 2.1 authorization server: signing keys, upstream federation, route mounting |
 | `internal/ent` | generated [ent](https://entgo.io) data layer |
 | `internal/store` | repository: the access rule, tenant scoping, optimistic concurrency, snapshots |
 | `internal/docs` | goldmark markdown section editing + diffs |

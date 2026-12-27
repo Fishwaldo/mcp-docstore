@@ -5,6 +5,7 @@ package entstore
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/giantswarm/mcp-oauth/storage"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/Fishwaldo/mcp-docstore/internal/ent"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthclient"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthretiredclient"
 )
 
 // errInvalidClientCredentials is the single opaque error returned by ValidateClientSecret
@@ -26,9 +28,12 @@ func rowToClient(row *ent.OAuthClient) *storage.Client {
 	return &storage.Client{
 		ClientID:                    row.ClientID,
 		ClientSecretHash:            row.ClientSecretHash,
+		ClientSecretEncrypted:       row.ClientSecretEncrypted,
 		ClientType:                  row.ClientType,
 		RedirectURIs:                row.RedirectUris,
 		TokenEndpointAuthMethod:     row.TokenEndpointAuthMethod,
+		TokenEndpointAuthSigningAlg: row.TokenEndpointAuthSigningAlg,
+		JWKS:                        json.RawMessage(row.Jwks),
 		GrantTypes:                  row.GrantTypes,
 		ResponseTypes:               row.ResponseTypes,
 		ClientName:                  row.ClientName,
@@ -42,7 +47,7 @@ func rowToClient(row *ent.OAuthClient) *storage.Client {
 // SaveClient upserts a registered client keyed by client_id. An existing row is updated in
 // place — preserving its immutable created_at and its server-managed registration_ip — while
 // a new client_id inserts a fresh row. registration_ip is never written here; it is only set
-// through TrackClientIP.
+// through TrackClientIP. A retired client_id is refused with storage.ErrClientNotFound.
 func (s *Store) SaveClient(ctx context.Context, client *storage.Client) error {
 	if client == nil || client.ClientID == "" {
 		return fmt.Errorf("invalid client")
@@ -55,9 +60,12 @@ func (s *Store) SaveClient(ctx context.Context, client *storage.Client) error {
 	case err == nil:
 		return existing.Update().
 			SetClientSecretHash(client.ClientSecretHash).
+			SetClientSecretEncrypted(client.ClientSecretEncrypted).
 			SetClientType(client.ClientType).
 			SetRedirectUris(client.RedirectURIs).
 			SetTokenEndpointAuthMethod(client.TokenEndpointAuthMethod).
+			SetTokenEndpointAuthSigningAlg(client.TokenEndpointAuthSigningAlg).
+			SetJwks(string(client.JWKS)).
 			SetGrantTypes(client.GrantTypes).
 			SetResponseTypes(client.ResponseTypes).
 			SetClientName(client.ClientName).
@@ -65,12 +73,22 @@ func (s *Store) SaveClient(ctx context.Context, client *storage.Client) error {
 			SetRegistrationAccessTokenHash(client.RegistrationAccessTokenHash).
 			Exec(ctx)
 	case ent.IsNotFound(err):
+		retired, err := s.IsClientRevoked(ctx, client.ClientID)
+		if err != nil {
+			return err
+		}
+		if retired {
+			return storage.ErrClientNotFound
+		}
 		create := s.client.OAuthClient.Create().
 			SetClientID(client.ClientID).
 			SetClientSecretHash(client.ClientSecretHash).
+			SetClientSecretEncrypted(client.ClientSecretEncrypted).
 			SetClientType(client.ClientType).
 			SetRedirectUris(client.RedirectURIs).
 			SetTokenEndpointAuthMethod(client.TokenEndpointAuthMethod).
+			SetTokenEndpointAuthSigningAlg(client.TokenEndpointAuthSigningAlg).
+			SetJwks(string(client.JWKS)).
 			SetGrantTypes(client.GrantTypes).
 			SetResponseTypes(client.ResponseTypes).
 			SetClientName(client.ClientName).
@@ -148,10 +166,51 @@ func (s *Store) ListClients(ctx context.Context) ([]*storage.Client, error) {
 	return clients, nil
 }
 
-// DeleteClient removes a client by its client_id, returning storage.ErrClientNotFound when no
-// such client exists.
+// UpdateClientRegistration replaces a registration only while its registration token and secret
+// hashes still match the ones the caller authenticated with, so a stale update cannot undo a
+// concurrent credential change or revive a deleted client.
+func (s *Store) UpdateClientRegistration(ctx context.Context, client *storage.Client, registrationTokenHash, clientSecretHash string) error {
+	if client == nil || client.ClientID == "" {
+		return fmt.Errorf("invalid client")
+	}
+	n, err := s.client.OAuthClient.Update().
+		Where(
+			oauthclient.ClientID(client.ClientID),
+			oauthclient.RegistrationAccessTokenHash(registrationTokenHash),
+			oauthclient.ClientSecretHash(clientSecretHash),
+		).
+		SetClientSecretHash(client.ClientSecretHash).
+		SetClientSecretEncrypted(client.ClientSecretEncrypted).
+		SetClientType(client.ClientType).
+		SetRedirectUris(client.RedirectURIs).
+		SetTokenEndpointAuthMethod(client.TokenEndpointAuthMethod).
+		SetTokenEndpointAuthSigningAlg(client.TokenEndpointAuthSigningAlg).
+		SetJwks(string(client.JWKS)).
+		SetGrantTypes(client.GrantTypes).
+		SetResponseTypes(client.ResponseTypes).
+		SetClientName(client.ClientName).
+		SetScopes(client.Scopes).
+		SetRegistrationAccessTokenHash(client.RegistrationAccessTokenHash).
+		Save(ctx)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return storage.ErrInvalidClientCredentials
+	}
+	return nil
+}
+
+// DeleteClient removes a client and permanently retires its client_id in one transaction,
+// returning storage.ErrClientNotFound when no such client exists.
 func (s *Store) DeleteClient(ctx context.Context, clientID string) error {
-	n, err := s.client.OAuthClient.Delete().
+	tx, err := s.client.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	n, err := tx.OAuthClient.Delete().
 		Where(oauthclient.ClientID(clientID)).
 		Exec(ctx)
 	if err != nil {
@@ -160,7 +219,15 @@ func (s *Store) DeleteClient(ctx context.Context, clientID string) error {
 	if n == 0 {
 		return storage.ErrClientNotFound
 	}
-	return nil
+	if err := tx.OAuthRetiredClient.Create().SetClientID(clientID).Exec(ctx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// IsClientRevoked reports whether clientID belonged to a client that was deleted.
+func (s *Store) IsClientRevoked(ctx context.Context, clientID string) (bool, error) {
+	return s.client.OAuthRetiredClient.Query().Where(oauthretiredclient.ClientID(clientID)).Exist(ctx)
 }
 
 // CheckIPLimit enforces the per-source-IP client registration cap by counting clients whose

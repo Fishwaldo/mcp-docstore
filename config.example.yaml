@@ -33,10 +33,8 @@ oidc:
   # the IdP returns a refresh token. Without it, refreshes fail once the cached provider token
   # lapses and clients must re-authenticate.
   discovery_timeout: 15s                            # bounds OIDC discovery + JWKS refresh HTTP calls
-  # allow_private_ip: set true ONLY if the upstream IdP resolves to an RFC-1918 or loopback
-  # address (e.g. an internal Dex/Keycloak on your LAN). Relaxes SSRF protection on the
-  # discovery/token/JWKS HTTP calls to that IdP and is logged as a warning at startup.
-  # allow_private_ip: false
+  # allow_private_ip: no longer has any effect. The OAuth library now always reaches an
+  # upstream IdP on a private or loopback address. Existing configs that set it keep loading.
   # root_ca: PEM file of additional CA certificates to trust for the upstream IdP's TLS
   # connections. Use this for an internal IdP whose certificate isn't signed by a public CA.
   # root_ca: "/etc/mcp-docstore/idp-ca.pem"
@@ -54,7 +52,6 @@ oauth:
   #   - "https://client.example.com/callback"
   trust_proxy: false          # trust proxy-supplied X-Forwarded-* headers for client IP/scheme
   trusted_proxy_count: 1      # number of trusted proxy hops to peel off when trust_proxy is true
-  cookie_secure: true         # secure (HTTPS-only) consent cookie; default true. Set false ONLY for local http development
   enable_client_management: true  # RFC 7592 client management (GET/PUT/DELETE /oauth/register/{id}); default true.
                                   # DCR responses then carry registration_access_token + registration_client_uri so a
                                   # client can update/delete its own registration instead of orphaning a new one each time.
@@ -62,7 +59,7 @@ oauth:
   # allow_private_ip_redirects: set true ONLY when this server's public_url (and thus the SPA
   # callback) or its OAuth clients live on an internal network whose hostnames resolve to
   # RFC-1918/loopback addresses. Relaxes the authorization-time DNS-rebinding protection.
-  # Distinct from oidc.allow_private_ip, which only concerns the upstream IdP. Default false.
+  # This concerns client redirects only, not the upstream IdP. Default false.
   # allow_private_ip_redirects: false
 
 tenants:

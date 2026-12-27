@@ -103,6 +103,7 @@ func (s *Store) toAuthCode(row *ent.OAuthAuthCode) (*storage.AuthorizationCode, 
 		CreatedAt:           row.CreatedAt,
 		ExpiresAt:           row.ExpiresAt,
 		Used:                row.Used,
+		IdentityOnly:        row.IdentityOnly,
 	}, nil
 }
 
@@ -125,6 +126,11 @@ func (s *Store) rowToAuthState(row *ent.OAuthAuthState) (*storage.AuthorizationS
 		ProviderState:        row.ProviderState,
 		ProviderCodeVerifier: verifier,
 		Nonce:                row.Nonce,
+		BrowserBinding:       row.BrowserBinding,
+		ConsentApproved:      row.ConsentApproved,
+		UpstreamScopes:       row.UpstreamScopes,
+		Prompt:               row.Prompt,
+		IdentityOnly:         row.IdentityOnly,
 		CreatedAt:            row.CreatedAt,
 		ExpiresAt:            row.ExpiresAt,
 	}, nil
@@ -153,6 +159,8 @@ func (s *Store) SaveAuthorizationState(ctx context.Context, state *storage.Autho
 		SetRedirectURI(state.RedirectURI).
 		SetProviderState(state.ProviderState).
 		SetProviderCodeVerifier(verifier).
+		SetConsentApproved(state.ConsentApproved).
+		SetIdentityOnly(state.IdentityOnly).
 		SetExpiresAt(state.ExpiresAt)
 	if state.OriginalClientState != "" {
 		create.SetOriginalClientState(state.OriginalClientState)
@@ -171,6 +179,15 @@ func (s *Store) SaveAuthorizationState(ctx context.Context, state *storage.Autho
 	}
 	if state.Nonce != "" {
 		create.SetNonce(state.Nonce)
+	}
+	if state.BrowserBinding != "" {
+		create.SetBrowserBinding(state.BrowserBinding)
+	}
+	if len(state.UpstreamScopes) > 0 {
+		create.SetUpstreamScopes(state.UpstreamScopes)
+	}
+	if state.Prompt != "" {
+		create.SetPrompt(state.Prompt)
 	}
 	if !state.CreatedAt.IsZero() {
 		create.SetCreatedAt(state.CreatedAt)
@@ -219,6 +236,33 @@ func (s *Store) GetAuthorizationStateByProviderState(ctx context.Context, provid
 	return state, nil
 }
 
+// ConsumeAuthorizationState returns the state for providerState and deletes it. Only the caller
+// whose DELETE removes the row gets the state, so two concurrent callbacks cannot both continue.
+func (s *Store) ConsumeAuthorizationState(ctx context.Context, providerState string) (*storage.AuthorizationState, error) {
+	row, err := s.client.OAuthAuthState.Query().Where(oauthauthstate.ProviderState(providerState)).Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, storage.ErrAuthorizationStateNotFound
+		}
+		return nil, err
+	}
+	n, err := s.client.OAuthAuthState.Delete().Where(oauthauthstate.ID(row.ID)).Exec(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, storage.ErrAuthorizationStateNotFound
+	}
+	state, err := s.rowToAuthState(row)
+	if err != nil {
+		return nil, err
+	}
+	if state.HasExpired() {
+		return nil, storage.ErrTokenExpired
+	}
+	return state, nil
+}
+
 // DeleteAuthorizationState removes an authorization state, matching either its state_id or
 // its provider_state so callers can delete using whichever key they validated the flow with.
 // Deleting an already-gone state is a no-op, not an error.
@@ -247,7 +291,8 @@ func (s *Store) SaveAuthorizationCode(ctx context.Context, code *storage.Authori
 		SetRedirectURI(code.RedirectURI).
 		SetUserID(code.UserID).
 		SetExpiresAt(code.ExpiresAt).
-		SetUsed(code.Used)
+		SetUsed(code.Used).
+		SetIdentityOnly(code.IdentityOnly)
 	if code.Scope != "" {
 		create.SetScope(code.Scope)
 	}

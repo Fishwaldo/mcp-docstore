@@ -70,6 +70,11 @@ func ClientSecretHash(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldClientSecretHash, v))
 }
 
+// ClientSecretEncrypted applies equality check predicate on the "client_secret_encrypted" field. It's identical to ClientSecretEncryptedEQ.
+func ClientSecretEncrypted(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldClientSecretEncrypted, v))
+}
+
 // ClientType applies equality check predicate on the "client_type" field. It's identical to ClientTypeEQ.
 func ClientType(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldClientType, v))
@@ -78,6 +83,16 @@ func ClientType(v string) predicate.OAuthClient {
 // TokenEndpointAuthMethod applies equality check predicate on the "token_endpoint_auth_method" field. It's identical to TokenEndpointAuthMethodEQ.
 func TokenEndpointAuthMethod(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldTokenEndpointAuthMethod, v))
+}
+
+// TokenEndpointAuthSigningAlg applies equality check predicate on the "token_endpoint_auth_signing_alg" field. It's identical to TokenEndpointAuthSigningAlgEQ.
+func TokenEndpointAuthSigningAlg(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// Jwks applies equality check predicate on the "jwks" field. It's identical to JwksEQ.
+func Jwks(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldJwks, v))
 }
 
 // ClientName applies equality check predicate on the "client_name" field. It's identical to ClientNameEQ.
@@ -270,6 +285,81 @@ func ClientSecretHashContainsFold(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldContainsFold(FieldClientSecretHash, v))
 }
 
+// ClientSecretEncryptedEQ applies the EQ predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedNEQ applies the NEQ predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedNEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedIn applies the In predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldClientSecretEncrypted, vs...))
+}
+
+// ClientSecretEncryptedNotIn applies the NotIn predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedNotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldClientSecretEncrypted, vs...))
+}
+
+// ClientSecretEncryptedGT applies the GT predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedGTE applies the GTE predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedLT applies the LT predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedLT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedLTE applies the LTE predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedLTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedContains applies the Contains predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedHasPrefix applies the HasPrefix predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedHasSuffix applies the HasSuffix predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedIsNil applies the IsNil predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldClientSecretEncrypted))
+}
+
+// ClientSecretEncryptedNotNil applies the NotNil predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldClientSecretEncrypted))
+}
+
+// ClientSecretEncryptedEqualFold applies the EqualFold predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldClientSecretEncrypted, v))
+}
+
+// ClientSecretEncryptedContainsFold applies the ContainsFold predicate on the "client_secret_encrypted" field.
+func ClientSecretEncryptedContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldClientSecretEncrypted, v))
+}
+
 // ClientTypeEQ applies the EQ predicate on the "client_type" field.
 func ClientTypeEQ(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldEQ(FieldClientType, v))
@@ -398,6 +488,156 @@ func TokenEndpointAuthMethodEqualFold(v string) predicate.OAuthClient {
 // TokenEndpointAuthMethodContainsFold applies the ContainsFold predicate on the "token_endpoint_auth_method" field.
 func TokenEndpointAuthMethodContainsFold(v string) predicate.OAuthClient {
 	return predicate.OAuthClient(sql.FieldContainsFold(FieldTokenEndpointAuthMethod, v))
+}
+
+// TokenEndpointAuthSigningAlgEQ applies the EQ predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgNEQ applies the NEQ predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgNEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgIn applies the In predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldTokenEndpointAuthSigningAlg, vs...))
+}
+
+// TokenEndpointAuthSigningAlgNotIn applies the NotIn predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgNotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldTokenEndpointAuthSigningAlg, vs...))
+}
+
+// TokenEndpointAuthSigningAlgGT applies the GT predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgGTE applies the GTE predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgLT applies the LT predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgLT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgLTE applies the LTE predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgLTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgContains applies the Contains predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgHasPrefix applies the HasPrefix predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgHasSuffix applies the HasSuffix predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgIsNil applies the IsNil predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldTokenEndpointAuthSigningAlg))
+}
+
+// TokenEndpointAuthSigningAlgNotNil applies the NotNil predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldTokenEndpointAuthSigningAlg))
+}
+
+// TokenEndpointAuthSigningAlgEqualFold applies the EqualFold predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// TokenEndpointAuthSigningAlgContainsFold applies the ContainsFold predicate on the "token_endpoint_auth_signing_alg" field.
+func TokenEndpointAuthSigningAlgContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldTokenEndpointAuthSigningAlg, v))
+}
+
+// JwksEQ applies the EQ predicate on the "jwks" field.
+func JwksEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEQ(FieldJwks, v))
+}
+
+// JwksNEQ applies the NEQ predicate on the "jwks" field.
+func JwksNEQ(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNEQ(FieldJwks, v))
+}
+
+// JwksIn applies the In predicate on the "jwks" field.
+func JwksIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIn(FieldJwks, vs...))
+}
+
+// JwksNotIn applies the NotIn predicate on the "jwks" field.
+func JwksNotIn(vs ...string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotIn(FieldJwks, vs...))
+}
+
+// JwksGT applies the GT predicate on the "jwks" field.
+func JwksGT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGT(FieldJwks, v))
+}
+
+// JwksGTE applies the GTE predicate on the "jwks" field.
+func JwksGTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldGTE(FieldJwks, v))
+}
+
+// JwksLT applies the LT predicate on the "jwks" field.
+func JwksLT(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLT(FieldJwks, v))
+}
+
+// JwksLTE applies the LTE predicate on the "jwks" field.
+func JwksLTE(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldLTE(FieldJwks, v))
+}
+
+// JwksContains applies the Contains predicate on the "jwks" field.
+func JwksContains(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContains(FieldJwks, v))
+}
+
+// JwksHasPrefix applies the HasPrefix predicate on the "jwks" field.
+func JwksHasPrefix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasPrefix(FieldJwks, v))
+}
+
+// JwksHasSuffix applies the HasSuffix predicate on the "jwks" field.
+func JwksHasSuffix(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldHasSuffix(FieldJwks, v))
+}
+
+// JwksIsNil applies the IsNil predicate on the "jwks" field.
+func JwksIsNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldIsNull(FieldJwks))
+}
+
+// JwksNotNil applies the NotNil predicate on the "jwks" field.
+func JwksNotNil() predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldNotNull(FieldJwks))
+}
+
+// JwksEqualFold applies the EqualFold predicate on the "jwks" field.
+func JwksEqualFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldEqualFold(FieldJwks, v))
+}
+
+// JwksContainsFold applies the ContainsFold predicate on the "jwks" field.
+func JwksContainsFold(v string) predicate.OAuthClient {
+	return predicate.OAuthClient(sql.FieldContainsFold(FieldJwks, v))
 }
 
 // ClientNameEQ applies the EQ predicate on the "client_name" field.

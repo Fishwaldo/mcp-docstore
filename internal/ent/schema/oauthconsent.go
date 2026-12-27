@@ -23,6 +23,9 @@ import (
 // write time. The (user_id, client_id) unique index turns repeat approvals of the same client
 // into an update of one row (refreshed client_name and granted_at) rather than an
 // ever-growing log.
+//
+// Nothing writes this table any more: mcp-oauth serves the consent page and reports approvals
+// as audit log events. The table is kept so approvals recorded by earlier versions survive.
 type OAuthConsent struct{ ent.Schema }
 
 func (OAuthConsent) Mixin() []ent.Mixin { return []ent.Mixin{BaseMixin{}} }

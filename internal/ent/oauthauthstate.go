@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -42,6 +43,16 @@ type OAuthAuthState struct {
 	ProviderCodeVerifier string `json:"-"`
 	// Nonce holds the value of the "nonce" field.
 	Nonce string `json:"nonce,omitempty"`
+	// BrowserBinding holds the value of the "browser_binding" field.
+	BrowserBinding string `json:"-"`
+	// ConsentApproved holds the value of the "consent_approved" field.
+	ConsentApproved bool `json:"consent_approved,omitempty"`
+	// UpstreamScopes holds the value of the "upstream_scopes" field.
+	UpstreamScopes []string `json:"upstream_scopes,omitempty"`
+	// Prompt holds the value of the "prompt" field.
+	Prompt string `json:"prompt,omitempty"`
+	// IdentityOnly holds the value of the "identity_only" field.
+	IdentityOnly bool `json:"identity_only,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
 	ExpiresAt    time.Time `json:"expires_at,omitempty"`
 	selectValues sql.SelectValues
@@ -52,7 +63,11 @@ func (*OAuthAuthState) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case oauthauthstate.FieldStateID, oauthauthstate.FieldOriginalClientState, oauthauthstate.FieldClientID, oauthauthstate.FieldRedirectURI, oauthauthstate.FieldScope, oauthauthstate.FieldResource, oauthauthstate.FieldCodeChallenge, oauthauthstate.FieldCodeChallengeMethod, oauthauthstate.FieldProviderState, oauthauthstate.FieldProviderCodeVerifier, oauthauthstate.FieldNonce:
+		case oauthauthstate.FieldUpstreamScopes:
+			values[i] = new([]byte)
+		case oauthauthstate.FieldConsentApproved, oauthauthstate.FieldIdentityOnly:
+			values[i] = new(sql.NullBool)
+		case oauthauthstate.FieldStateID, oauthauthstate.FieldOriginalClientState, oauthauthstate.FieldClientID, oauthauthstate.FieldRedirectURI, oauthauthstate.FieldScope, oauthauthstate.FieldResource, oauthauthstate.FieldCodeChallenge, oauthauthstate.FieldCodeChallengeMethod, oauthauthstate.FieldProviderState, oauthauthstate.FieldProviderCodeVerifier, oauthauthstate.FieldNonce, oauthauthstate.FieldBrowserBinding, oauthauthstate.FieldPrompt:
 			values[i] = new(sql.NullString)
 		case oauthauthstate.FieldCreatedAt, oauthauthstate.FieldExpiresAt:
 			values[i] = new(sql.NullTime)
@@ -151,6 +166,38 @@ func (_m *OAuthAuthState) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Nonce = value.String
 			}
+		case oauthauthstate.FieldBrowserBinding:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field browser_binding", values[i])
+			} else if value.Valid {
+				_m.BrowserBinding = value.String
+			}
+		case oauthauthstate.FieldConsentApproved:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field consent_approved", values[i])
+			} else if value.Valid {
+				_m.ConsentApproved = value.Bool
+			}
+		case oauthauthstate.FieldUpstreamScopes:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field upstream_scopes", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.UpstreamScopes); err != nil {
+					return fmt.Errorf("unmarshal field upstream_scopes: %w", err)
+				}
+			}
+		case oauthauthstate.FieldPrompt:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field prompt", values[i])
+			} else if value.Valid {
+				_m.Prompt = value.String
+			}
+		case oauthauthstate.FieldIdentityOnly:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field identity_only", values[i])
+			} else if value.Valid {
+				_m.IdentityOnly = value.Bool
+			}
 		case oauthauthstate.FieldExpiresAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field expires_at", values[i])
@@ -227,6 +274,20 @@ func (_m *OAuthAuthState) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("nonce=")
 	builder.WriteString(_m.Nonce)
+	builder.WriteString(", ")
+	builder.WriteString("browser_binding=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("consent_approved=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ConsentApproved))
+	builder.WriteString(", ")
+	builder.WriteString("upstream_scopes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UpstreamScopes))
+	builder.WriteString(", ")
+	builder.WriteString("prompt=")
+	builder.WriteString(_m.Prompt)
+	builder.WriteString(", ")
+	builder.WriteString("identity_only=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IdentityOnly))
 	builder.WriteString(", ")
 	builder.WriteString("expires_at=")
 	builder.WriteString(_m.ExpiresAt.Format(time.ANSIC))

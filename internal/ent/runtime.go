@@ -12,9 +12,12 @@ import (
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthclient"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthconsent"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthkey"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthpendingconsent"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthproviderrefreshlock"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthprovidertoken"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrefreshfamily"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrefreshtoken"
+	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthretiredclient"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthrevokedjti"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthtokenmetadata"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthuserinfo"
@@ -104,6 +107,10 @@ func init() {
 	oauthauthcodeDescUsed := oauthauthcodeFields[11].Descriptor()
 	// oauthauthcode.DefaultUsed holds the default value on creation for the used field.
 	oauthauthcode.DefaultUsed = oauthauthcodeDescUsed.Default.(bool)
+	// oauthauthcodeDescIdentityOnly is the schema descriptor for identity_only field.
+	oauthauthcodeDescIdentityOnly := oauthauthcodeFields[12].Descriptor()
+	// oauthauthcode.DefaultIdentityOnly holds the default value on creation for the identity_only field.
+	oauthauthcode.DefaultIdentityOnly = oauthauthcodeDescIdentityOnly.Default.(bool)
 	// oauthauthcodeDescID is the schema descriptor for id field.
 	oauthauthcodeDescID := oauthauthcodeMixinFields0[0].Descriptor()
 	// oauthauthcode.DefaultID holds the default value on creation for the id field.
@@ -137,6 +144,14 @@ func init() {
 	oauthauthstateDescProviderCodeVerifier := oauthauthstateFields[9].Descriptor()
 	// oauthauthstate.ProviderCodeVerifierValidator is a validator for the "provider_code_verifier" field. It is called by the builders before save.
 	oauthauthstate.ProviderCodeVerifierValidator = oauthauthstateDescProviderCodeVerifier.Validators[0].(func(string) error)
+	// oauthauthstateDescConsentApproved is the schema descriptor for consent_approved field.
+	oauthauthstateDescConsentApproved := oauthauthstateFields[12].Descriptor()
+	// oauthauthstate.DefaultConsentApproved holds the default value on creation for the consent_approved field.
+	oauthauthstate.DefaultConsentApproved = oauthauthstateDescConsentApproved.Default.(bool)
+	// oauthauthstateDescIdentityOnly is the schema descriptor for identity_only field.
+	oauthauthstateDescIdentityOnly := oauthauthstateFields[15].Descriptor()
+	// oauthauthstate.DefaultIdentityOnly holds the default value on creation for the identity_only field.
+	oauthauthstate.DefaultIdentityOnly = oauthauthstateDescIdentityOnly.Default.(bool)
 	// oauthauthstateDescID is the schema descriptor for id field.
 	oauthauthstateDescID := oauthauthstateMixinFields0[0].Descriptor()
 	// oauthauthstate.DefaultID holds the default value on creation for the id field.
@@ -155,19 +170,19 @@ func init() {
 	// oauthclient.ClientIDValidator is a validator for the "client_id" field. It is called by the builders before save.
 	oauthclient.ClientIDValidator = oauthclientDescClientID.Validators[0].(func(string) error)
 	// oauthclientDescClientType is the schema descriptor for client_type field.
-	oauthclientDescClientType := oauthclientFields[2].Descriptor()
+	oauthclientDescClientType := oauthclientFields[3].Descriptor()
 	// oauthclient.ClientTypeValidator is a validator for the "client_type" field. It is called by the builders before save.
 	oauthclient.ClientTypeValidator = oauthclientDescClientType.Validators[0].(func(string) error)
 	// oauthclientDescTokenEndpointAuthMethod is the schema descriptor for token_endpoint_auth_method field.
-	oauthclientDescTokenEndpointAuthMethod := oauthclientFields[4].Descriptor()
+	oauthclientDescTokenEndpointAuthMethod := oauthclientFields[5].Descriptor()
 	// oauthclient.TokenEndpointAuthMethodValidator is a validator for the "token_endpoint_auth_method" field. It is called by the builders before save.
 	oauthclient.TokenEndpointAuthMethodValidator = oauthclientDescTokenEndpointAuthMethod.Validators[0].(func(string) error)
 	// oauthclientDescClientName is the schema descriptor for client_name field.
-	oauthclientDescClientName := oauthclientFields[7].Descriptor()
+	oauthclientDescClientName := oauthclientFields[10].Descriptor()
 	// oauthclient.ClientNameValidator is a validator for the "client_name" field. It is called by the builders before save.
 	oauthclient.ClientNameValidator = oauthclientDescClientName.Validators[0].(func(string) error)
 	// oauthclientDescUpdatedAt is the schema descriptor for updated_at field.
-	oauthclientDescUpdatedAt := oauthclientFields[11].Descriptor()
+	oauthclientDescUpdatedAt := oauthclientFields[14].Descriptor()
 	// oauthclient.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	oauthclient.DefaultUpdatedAt = oauthclientDescUpdatedAt.Default.(func() time.Time)
 	// oauthclient.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -226,6 +241,56 @@ func init() {
 	oauthkeyDescID := oauthkeyMixinFields0[0].Descriptor()
 	// oauthkey.DefaultID holds the default value on creation for the id field.
 	oauthkey.DefaultID = oauthkeyDescID.Default.(func() uuid.UUID)
+	oauthpendingconsentMixin := schema.OAuthPendingConsent{}.Mixin()
+	oauthpendingconsentMixinFields0 := oauthpendingconsentMixin[0].Fields()
+	_ = oauthpendingconsentMixinFields0
+	oauthpendingconsentFields := schema.OAuthPendingConsent{}.Fields()
+	_ = oauthpendingconsentFields
+	// oauthpendingconsentDescCreatedAt is the schema descriptor for created_at field.
+	oauthpendingconsentDescCreatedAt := oauthpendingconsentMixinFields0[1].Descriptor()
+	// oauthpendingconsent.DefaultCreatedAt holds the default value on creation for the created_at field.
+	oauthpendingconsent.DefaultCreatedAt = oauthpendingconsentDescCreatedAt.Default.(func() time.Time)
+	// oauthpendingconsentDescBrowserID is the schema descriptor for browser_id field.
+	oauthpendingconsentDescBrowserID := oauthpendingconsentFields[0].Descriptor()
+	// oauthpendingconsent.BrowserIDValidator is a validator for the "browser_id" field. It is called by the builders before save.
+	oauthpendingconsent.BrowserIDValidator = oauthpendingconsentDescBrowserID.Validators[0].(func(string) error)
+	// oauthpendingconsentDescConsentID is the schema descriptor for consent_id field.
+	oauthpendingconsentDescConsentID := oauthpendingconsentFields[1].Descriptor()
+	// oauthpendingconsent.ConsentIDValidator is a validator for the "consent_id" field. It is called by the builders before save.
+	oauthpendingconsent.ConsentIDValidator = oauthpendingconsentDescConsentID.Validators[0].(func(string) error)
+	// oauthpendingconsentDescData is the schema descriptor for data field.
+	oauthpendingconsentDescData := oauthpendingconsentFields[2].Descriptor()
+	// oauthpendingconsent.DataValidator is a validator for the "data" field. It is called by the builders before save.
+	oauthpendingconsent.DataValidator = oauthpendingconsentDescData.Validators[0].(func([]byte) error)
+	// oauthpendingconsentDescSize is the schema descriptor for size field.
+	oauthpendingconsentDescSize := oauthpendingconsentFields[3].Descriptor()
+	// oauthpendingconsent.SizeValidator is a validator for the "size" field. It is called by the builders before save.
+	oauthpendingconsent.SizeValidator = oauthpendingconsentDescSize.Validators[0].(func(int) error)
+	// oauthpendingconsentDescID is the schema descriptor for id field.
+	oauthpendingconsentDescID := oauthpendingconsentMixinFields0[0].Descriptor()
+	// oauthpendingconsent.DefaultID holds the default value on creation for the id field.
+	oauthpendingconsent.DefaultID = oauthpendingconsentDescID.Default.(func() uuid.UUID)
+	oauthproviderrefreshlockMixin := schema.OAuthProviderRefreshLock{}.Mixin()
+	oauthproviderrefreshlockMixinFields0 := oauthproviderrefreshlockMixin[0].Fields()
+	_ = oauthproviderrefreshlockMixinFields0
+	oauthproviderrefreshlockFields := schema.OAuthProviderRefreshLock{}.Fields()
+	_ = oauthproviderrefreshlockFields
+	// oauthproviderrefreshlockDescCreatedAt is the schema descriptor for created_at field.
+	oauthproviderrefreshlockDescCreatedAt := oauthproviderrefreshlockMixinFields0[1].Descriptor()
+	// oauthproviderrefreshlock.DefaultCreatedAt holds the default value on creation for the created_at field.
+	oauthproviderrefreshlock.DefaultCreatedAt = oauthproviderrefreshlockDescCreatedAt.Default.(func() time.Time)
+	// oauthproviderrefreshlockDescLockKey is the schema descriptor for lock_key field.
+	oauthproviderrefreshlockDescLockKey := oauthproviderrefreshlockFields[0].Descriptor()
+	// oauthproviderrefreshlock.LockKeyValidator is a validator for the "lock_key" field. It is called by the builders before save.
+	oauthproviderrefreshlock.LockKeyValidator = oauthproviderrefreshlockDescLockKey.Validators[0].(func(string) error)
+	// oauthproviderrefreshlockDescLockValue is the schema descriptor for lock_value field.
+	oauthproviderrefreshlockDescLockValue := oauthproviderrefreshlockFields[1].Descriptor()
+	// oauthproviderrefreshlock.LockValueValidator is a validator for the "lock_value" field. It is called by the builders before save.
+	oauthproviderrefreshlock.LockValueValidator = oauthproviderrefreshlockDescLockValue.Validators[0].(func(string) error)
+	// oauthproviderrefreshlockDescID is the schema descriptor for id field.
+	oauthproviderrefreshlockDescID := oauthproviderrefreshlockMixinFields0[0].Descriptor()
+	// oauthproviderrefreshlock.DefaultID holds the default value on creation for the id field.
+	oauthproviderrefreshlock.DefaultID = oauthproviderrefreshlockDescID.Default.(func() uuid.UUID)
 	oauthprovidertokenMixin := schema.OAuthProviderToken{}.Mixin()
 	oauthprovidertokenMixinFields0 := oauthprovidertokenMixin[0].Fields()
 	_ = oauthprovidertokenMixinFields0
@@ -307,6 +372,23 @@ func init() {
 	oauthrefreshtokenDescID := oauthrefreshtokenMixinFields0[0].Descriptor()
 	// oauthrefreshtoken.DefaultID holds the default value on creation for the id field.
 	oauthrefreshtoken.DefaultID = oauthrefreshtokenDescID.Default.(func() uuid.UUID)
+	oauthretiredclientMixin := schema.OAuthRetiredClient{}.Mixin()
+	oauthretiredclientMixinFields0 := oauthretiredclientMixin[0].Fields()
+	_ = oauthretiredclientMixinFields0
+	oauthretiredclientFields := schema.OAuthRetiredClient{}.Fields()
+	_ = oauthretiredclientFields
+	// oauthretiredclientDescCreatedAt is the schema descriptor for created_at field.
+	oauthretiredclientDescCreatedAt := oauthretiredclientMixinFields0[1].Descriptor()
+	// oauthretiredclient.DefaultCreatedAt holds the default value on creation for the created_at field.
+	oauthretiredclient.DefaultCreatedAt = oauthretiredclientDescCreatedAt.Default.(func() time.Time)
+	// oauthretiredclientDescClientID is the schema descriptor for client_id field.
+	oauthretiredclientDescClientID := oauthretiredclientFields[0].Descriptor()
+	// oauthretiredclient.ClientIDValidator is a validator for the "client_id" field. It is called by the builders before save.
+	oauthretiredclient.ClientIDValidator = oauthretiredclientDescClientID.Validators[0].(func(string) error)
+	// oauthretiredclientDescID is the schema descriptor for id field.
+	oauthretiredclientDescID := oauthretiredclientMixinFields0[0].Descriptor()
+	// oauthretiredclient.DefaultID holds the default value on creation for the id field.
+	oauthretiredclient.DefaultID = oauthretiredclientDescID.Default.(func() uuid.UUID)
 	oauthrevokedjtiMixin := schema.OAuthRevokedJTI{}.Mixin()
 	oauthrevokedjtiMixinFields0 := oauthrevokedjtiMixin[0].Fields()
 	_ = oauthrevokedjtiMixinFields0

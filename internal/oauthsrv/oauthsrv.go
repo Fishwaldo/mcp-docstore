@@ -10,7 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/giantswarm/mcp-oauth/handler"
@@ -18,8 +21,6 @@ import (
 	"github.com/giantswarm/mcp-oauth/security"
 	"github.com/giantswarm/mcp-oauth/server"
 	"github.com/giantswarm/mcp-oauth/storage"
-
-	"github.com/Fishwaldo/mcp-docstore/internal/ent"
 )
 
 // webClientID is the client_id of the first-party web SPA, seeded on every boot so it can
@@ -44,7 +45,7 @@ type Config struct {
 	UpstreamClientID        string
 	UpstreamClientSecret    string
 	UpstreamScopes          []string       // default [openid profile email groups]
-	AllowPrivateIP          bool           // permit upstream issuers resolving to RFC-1918 addrs (SSRF opt-out)
+	AllowPrivateIP          bool           // no effect since mcp-oauth 1.45; see config.OIDC
 	AllowPrivateIPRedirects bool           // permit client redirect URIs resolving to RFC-1918 addrs (DNS-rebinding opt-out)
 	RootCAs                 *x509.CertPool // nil = system pool; for internal-CA IdPs
 	DiscoveryTimeout        time.Duration
@@ -61,10 +62,6 @@ type Config struct {
 
 	TrustProxy        bool
 	TrustedProxyCount int
-
-	// CookieSecure marks the consent-gate's cookies (ds_oauth_consent, ds_oauth_csrf; see
-	// consent.go) as Secure (HTTPS-only). Sourced from the oauth.cookie_secure config key.
-	CookieSecure bool
 }
 
 // Service bundles the assembled authorization server and its HTTP handler. Mount (mount.go)
@@ -73,10 +70,7 @@ type Config struct {
 type Service struct {
 	srv                  *server.Server
 	h                    *handler.Handler
-	km                   *KeyMaterial
-	entc                 *ent.Client
 	cfg                  Config
-	logger               *slog.Logger
 	rateLimiter          *security.RateLimiter
 	clientRegRateLimiter *security.ClientRegistrationRateLimiter
 }
@@ -84,7 +78,7 @@ type Service struct {
 // New assembles the embedded authorization server: an OIDC upstream (Dex-compatible generic
 // provider) fronting an mcp-oauth server.Server that issues RFC 9068 JWT access tokens signed
 // by km.Signer, backed by st (the ent-adapted storage.Combined).
-func New(ctx context.Context, cfg Config, st storage.Combined, km *KeyMaterial, entc *ent.Client, logger *slog.Logger) (*Service, error) {
+func New(ctx context.Context, cfg Config, st storage.Combined, km *KeyMaterial, logger *slog.Logger) (*Service, error) {
 	if cfg.AllowPrivateIP {
 		logger.Warn("upstream IdP SSRF protection relaxed",
 			"reason", "config.oauth.upstream.allow_private_ip is true",
@@ -142,6 +136,7 @@ func New(ctx context.Context, cfg Config, st storage.Combined, km *KeyMaterial, 
 		// never be allowlisted, and allowlist-mode DCR is gated by that exact-match list first.
 		AllowLocalhostRedirectURIs: true,
 		EnableRevocationEndpoint:   true,
+		TrustedClients:             trustedWebClient(cfg.PublicURL),
 		TrustProxy:                 cfg.TrustProxy,
 		TrustedProxyCount:          cfg.TrustedProxyCount,
 	}, logger,
@@ -159,13 +154,30 @@ func New(ctx context.Context, cfg Config, st storage.Combined, km *KeyMaterial, 
 	return &Service{
 		srv:                  srv,
 		h:                    h,
-		km:                   km,
-		entc:                 entc,
 		cfg:                  cfg,
-		logger:               logger,
 		rateLimiter:          rateLimiter,
 		clientRegRateLimiter: clientRegRateLimiter,
 	}, nil
+}
+
+func webClientRedirectURI(publicURL string) string { return publicURL + "/auth/callback" }
+
+// trustedWebClient exempts the first-party web SPA from the consent page. The library refuses to
+// start with a trusted redirect URI that is not https on a non-loopback host, so on a local
+// development URL the SPA is not exempt and shows the page like any other client.
+func trustedWebClient(publicURL string) []server.TrustedClient {
+	u, err := url.Parse(publicURL)
+	if err != nil || u.Scheme != "https" {
+		return nil
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return nil
+	}
+	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsUnspecified()) {
+		return nil
+	}
+	return []server.TrustedClient{{ClientID: webClientID, RedirectURIs: []string{webClientRedirectURI(publicURL)}}}
 }
 
 // Close stops the background cleanup goroutines owned by the per-IP and client-registration
@@ -186,7 +198,7 @@ func (s *Service) Close() {
 // the client is (re)saved — this also migrates a pre-existing confidential BFF client row left
 // over from before the web SPA became a public client.
 func (s *Service) SeedWebClient(ctx context.Context) (clientID string, err error) {
-	redirectURIs := []string{s.cfg.PublicURL + "/auth/callback"}
+	redirectURIs := []string{webClientRedirectURI(s.cfg.PublicURL)}
 
 	existing, err := s.srv.GetClient(ctx, webClientID)
 	if err != nil && !errors.Is(err, storage.ErrClientNotFound) {

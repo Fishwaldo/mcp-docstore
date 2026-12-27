@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/oauthauthstate"
 	"github.com/Fishwaldo/mcp-docstore/internal/ent/predicate"
@@ -204,6 +205,92 @@ func (_u *OAuthAuthStateUpdate) ClearNonce() *OAuthAuthStateUpdate {
 	return _u
 }
 
+// SetBrowserBinding sets the "browser_binding" field.
+func (_u *OAuthAuthStateUpdate) SetBrowserBinding(v string) *OAuthAuthStateUpdate {
+	_u.mutation.SetBrowserBinding(v)
+	return _u
+}
+
+// SetNillableBrowserBinding sets the "browser_binding" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdate) SetNillableBrowserBinding(v *string) *OAuthAuthStateUpdate {
+	if v != nil {
+		_u.SetBrowserBinding(*v)
+	}
+	return _u
+}
+
+// ClearBrowserBinding clears the value of the "browser_binding" field.
+func (_u *OAuthAuthStateUpdate) ClearBrowserBinding() *OAuthAuthStateUpdate {
+	_u.mutation.ClearBrowserBinding()
+	return _u
+}
+
+// SetConsentApproved sets the "consent_approved" field.
+func (_u *OAuthAuthStateUpdate) SetConsentApproved(v bool) *OAuthAuthStateUpdate {
+	_u.mutation.SetConsentApproved(v)
+	return _u
+}
+
+// SetNillableConsentApproved sets the "consent_approved" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdate) SetNillableConsentApproved(v *bool) *OAuthAuthStateUpdate {
+	if v != nil {
+		_u.SetConsentApproved(*v)
+	}
+	return _u
+}
+
+// SetUpstreamScopes sets the "upstream_scopes" field.
+func (_u *OAuthAuthStateUpdate) SetUpstreamScopes(v []string) *OAuthAuthStateUpdate {
+	_u.mutation.SetUpstreamScopes(v)
+	return _u
+}
+
+// AppendUpstreamScopes appends value to the "upstream_scopes" field.
+func (_u *OAuthAuthStateUpdate) AppendUpstreamScopes(v []string) *OAuthAuthStateUpdate {
+	_u.mutation.AppendUpstreamScopes(v)
+	return _u
+}
+
+// ClearUpstreamScopes clears the value of the "upstream_scopes" field.
+func (_u *OAuthAuthStateUpdate) ClearUpstreamScopes() *OAuthAuthStateUpdate {
+	_u.mutation.ClearUpstreamScopes()
+	return _u
+}
+
+// SetPrompt sets the "prompt" field.
+func (_u *OAuthAuthStateUpdate) SetPrompt(v string) *OAuthAuthStateUpdate {
+	_u.mutation.SetPrompt(v)
+	return _u
+}
+
+// SetNillablePrompt sets the "prompt" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdate) SetNillablePrompt(v *string) *OAuthAuthStateUpdate {
+	if v != nil {
+		_u.SetPrompt(*v)
+	}
+	return _u
+}
+
+// ClearPrompt clears the value of the "prompt" field.
+func (_u *OAuthAuthStateUpdate) ClearPrompt() *OAuthAuthStateUpdate {
+	_u.mutation.ClearPrompt()
+	return _u
+}
+
+// SetIdentityOnly sets the "identity_only" field.
+func (_u *OAuthAuthStateUpdate) SetIdentityOnly(v bool) *OAuthAuthStateUpdate {
+	_u.mutation.SetIdentityOnly(v)
+	return _u
+}
+
+// SetNillableIdentityOnly sets the "identity_only" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdate) SetNillableIdentityOnly(v *bool) *OAuthAuthStateUpdate {
+	if v != nil {
+		_u.SetIdentityOnly(*v)
+	}
+	return _u
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (_u *OAuthAuthStateUpdate) SetExpiresAt(v time.Time) *OAuthAuthStateUpdate {
 	_u.mutation.SetExpiresAt(v)
@@ -334,6 +421,35 @@ func (_u *OAuthAuthStateUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.NonceCleared() {
 		_spec.ClearField(oauthauthstate.FieldNonce, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrowserBinding(); ok {
+		_spec.SetField(oauthauthstate.FieldBrowserBinding, field.TypeString, value)
+	}
+	if _u.mutation.BrowserBindingCleared() {
+		_spec.ClearField(oauthauthstate.FieldBrowserBinding, field.TypeString)
+	}
+	if value, ok := _u.mutation.ConsentApproved(); ok {
+		_spec.SetField(oauthauthstate.FieldConsentApproved, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.UpstreamScopes(); ok {
+		_spec.SetField(oauthauthstate.FieldUpstreamScopes, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedUpstreamScopes(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, oauthauthstate.FieldUpstreamScopes, value)
+		})
+	}
+	if _u.mutation.UpstreamScopesCleared() {
+		_spec.ClearField(oauthauthstate.FieldUpstreamScopes, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Prompt(); ok {
+		_spec.SetField(oauthauthstate.FieldPrompt, field.TypeString, value)
+	}
+	if _u.mutation.PromptCleared() {
+		_spec.ClearField(oauthauthstate.FieldPrompt, field.TypeString)
+	}
+	if value, ok := _u.mutation.IdentityOnly(); ok {
+		_spec.SetField(oauthauthstate.FieldIdentityOnly, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ExpiresAt(); ok {
 		_spec.SetField(oauthauthstate.FieldExpiresAt, field.TypeTime, value)
@@ -534,6 +650,92 @@ func (_u *OAuthAuthStateUpdateOne) ClearNonce() *OAuthAuthStateUpdateOne {
 	return _u
 }
 
+// SetBrowserBinding sets the "browser_binding" field.
+func (_u *OAuthAuthStateUpdateOne) SetBrowserBinding(v string) *OAuthAuthStateUpdateOne {
+	_u.mutation.SetBrowserBinding(v)
+	return _u
+}
+
+// SetNillableBrowserBinding sets the "browser_binding" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdateOne) SetNillableBrowserBinding(v *string) *OAuthAuthStateUpdateOne {
+	if v != nil {
+		_u.SetBrowserBinding(*v)
+	}
+	return _u
+}
+
+// ClearBrowserBinding clears the value of the "browser_binding" field.
+func (_u *OAuthAuthStateUpdateOne) ClearBrowserBinding() *OAuthAuthStateUpdateOne {
+	_u.mutation.ClearBrowserBinding()
+	return _u
+}
+
+// SetConsentApproved sets the "consent_approved" field.
+func (_u *OAuthAuthStateUpdateOne) SetConsentApproved(v bool) *OAuthAuthStateUpdateOne {
+	_u.mutation.SetConsentApproved(v)
+	return _u
+}
+
+// SetNillableConsentApproved sets the "consent_approved" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdateOne) SetNillableConsentApproved(v *bool) *OAuthAuthStateUpdateOne {
+	if v != nil {
+		_u.SetConsentApproved(*v)
+	}
+	return _u
+}
+
+// SetUpstreamScopes sets the "upstream_scopes" field.
+func (_u *OAuthAuthStateUpdateOne) SetUpstreamScopes(v []string) *OAuthAuthStateUpdateOne {
+	_u.mutation.SetUpstreamScopes(v)
+	return _u
+}
+
+// AppendUpstreamScopes appends value to the "upstream_scopes" field.
+func (_u *OAuthAuthStateUpdateOne) AppendUpstreamScopes(v []string) *OAuthAuthStateUpdateOne {
+	_u.mutation.AppendUpstreamScopes(v)
+	return _u
+}
+
+// ClearUpstreamScopes clears the value of the "upstream_scopes" field.
+func (_u *OAuthAuthStateUpdateOne) ClearUpstreamScopes() *OAuthAuthStateUpdateOne {
+	_u.mutation.ClearUpstreamScopes()
+	return _u
+}
+
+// SetPrompt sets the "prompt" field.
+func (_u *OAuthAuthStateUpdateOne) SetPrompt(v string) *OAuthAuthStateUpdateOne {
+	_u.mutation.SetPrompt(v)
+	return _u
+}
+
+// SetNillablePrompt sets the "prompt" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdateOne) SetNillablePrompt(v *string) *OAuthAuthStateUpdateOne {
+	if v != nil {
+		_u.SetPrompt(*v)
+	}
+	return _u
+}
+
+// ClearPrompt clears the value of the "prompt" field.
+func (_u *OAuthAuthStateUpdateOne) ClearPrompt() *OAuthAuthStateUpdateOne {
+	_u.mutation.ClearPrompt()
+	return _u
+}
+
+// SetIdentityOnly sets the "identity_only" field.
+func (_u *OAuthAuthStateUpdateOne) SetIdentityOnly(v bool) *OAuthAuthStateUpdateOne {
+	_u.mutation.SetIdentityOnly(v)
+	return _u
+}
+
+// SetNillableIdentityOnly sets the "identity_only" field if the given value is not nil.
+func (_u *OAuthAuthStateUpdateOne) SetNillableIdentityOnly(v *bool) *OAuthAuthStateUpdateOne {
+	if v != nil {
+		_u.SetIdentityOnly(*v)
+	}
+	return _u
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (_u *OAuthAuthStateUpdateOne) SetExpiresAt(v time.Time) *OAuthAuthStateUpdateOne {
 	_u.mutation.SetExpiresAt(v)
@@ -694,6 +896,35 @@ func (_u *OAuthAuthStateUpdateOne) sqlSave(ctx context.Context) (_node *OAuthAut
 	}
 	if _u.mutation.NonceCleared() {
 		_spec.ClearField(oauthauthstate.FieldNonce, field.TypeString)
+	}
+	if value, ok := _u.mutation.BrowserBinding(); ok {
+		_spec.SetField(oauthauthstate.FieldBrowserBinding, field.TypeString, value)
+	}
+	if _u.mutation.BrowserBindingCleared() {
+		_spec.ClearField(oauthauthstate.FieldBrowserBinding, field.TypeString)
+	}
+	if value, ok := _u.mutation.ConsentApproved(); ok {
+		_spec.SetField(oauthauthstate.FieldConsentApproved, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.UpstreamScopes(); ok {
+		_spec.SetField(oauthauthstate.FieldUpstreamScopes, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedUpstreamScopes(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, oauthauthstate.FieldUpstreamScopes, value)
+		})
+	}
+	if _u.mutation.UpstreamScopesCleared() {
+		_spec.ClearField(oauthauthstate.FieldUpstreamScopes, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Prompt(); ok {
+		_spec.SetField(oauthauthstate.FieldPrompt, field.TypeString, value)
+	}
+	if _u.mutation.PromptCleared() {
+		_spec.ClearField(oauthauthstate.FieldPrompt, field.TypeString)
+	}
+	if value, ok := _u.mutation.IdentityOnly(); ok {
+		_spec.SetField(oauthauthstate.FieldIdentityOnly, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ExpiresAt(); ok {
 		_spec.SetField(oauthauthstate.FieldExpiresAt, field.TypeTime, value)

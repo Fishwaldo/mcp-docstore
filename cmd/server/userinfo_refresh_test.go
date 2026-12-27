@@ -70,7 +70,7 @@ func TestRefreshKeepsEmailPastUserInfoTTL(t *testing.T) {
 	query, verifier := authorizeQuery(clientID, redirectURI, "state-ui-0123456789abcdef0123456789",
 		"openid profile email groups offline_access", "")
 	browser := newBrowser(t, &tls.Config{RootCAs: idp.RootCAs}, conformanceRedirectURIHost, "docs.example.com", addr)
-	code, _ := obtainAuthCode(t, browser, addr, query)
+	code, _ := obtainAuthCode(t, browser, query)
 
 	status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 	require.Equal(t, http.StatusOK, status, "%v", tok)

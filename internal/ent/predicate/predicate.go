@@ -27,6 +27,12 @@ type OAuthConsent func(*sql.Selector)
 // OAuthKey is the predicate function for oauthkey builders.
 type OAuthKey func(*sql.Selector)
 
+// OAuthPendingConsent is the predicate function for oauthpendingconsent builders.
+type OAuthPendingConsent func(*sql.Selector)
+
+// OAuthProviderRefreshLock is the predicate function for oauthproviderrefreshlock builders.
+type OAuthProviderRefreshLock func(*sql.Selector)
+
 // OAuthProviderToken is the predicate function for oauthprovidertoken builders.
 type OAuthProviderToken func(*sql.Selector)
 
@@ -35,6 +41,9 @@ type OAuthRefreshFamily func(*sql.Selector)
 
 // OAuthRefreshToken is the predicate function for oauthrefreshtoken builders.
 type OAuthRefreshToken func(*sql.Selector)
+
+// OAuthRetiredClient is the predicate function for oauthretiredclient builders.
+type OAuthRetiredClient func(*sql.Selector)
 
 // OAuthRevokedJTI is the predicate function for oauthrevokedjti builders.
 type OAuthRevokedJTI func(*sql.Selector)

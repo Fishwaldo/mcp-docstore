@@ -306,3 +306,47 @@ func TestTrackClientIP(t *testing.T) {
 	// Tracking a missing client returns ErrClientNotFound.
 	require.True(t, errors.Is(s.TrackClientIP(ctx, "no-such-client", ip), storage.ErrClientNotFound))
 }
+
+func TestDeletedClientIDIsRetired(t *testing.T) {
+	s, _ := newTestEntStore(t)
+	ctx := context.Background()
+	client := &storage.Client{
+		ClientID: "gone", ClientType: storage.ClientTypePublic, TokenEndpointAuthMethod: "none", ClientName: "Gone",
+		RedirectURIs: []string{}, GrantTypes: []string{}, ResponseTypes: []string{}, Scopes: []string{},
+	}
+	require.NoError(t, s.SaveClient(ctx, client))
+	revoked, err := s.IsClientRevoked(ctx, "gone")
+	require.NoError(t, err)
+	require.False(t, revoked)
+
+	require.NoError(t, s.DeleteClient(ctx, "gone"))
+	revoked, err = s.IsClientRevoked(ctx, "gone")
+	require.NoError(t, err)
+	require.True(t, revoked)
+	require.ErrorIs(t, s.SaveClient(ctx, client), storage.ErrClientNotFound, "a retired ID must not be registered again")
+	require.ErrorIs(t, s.UpdateClientRegistration(ctx, client, "", ""), storage.ErrInvalidClientCredentials)
+}
+
+func TestUpdateClientRegistration_StaleCredentialsRefused(t *testing.T) {
+	s, _ := newTestEntStore(t)
+	ctx := context.Background()
+	client := &storage.Client{
+		ClientID: "c", ClientType: storage.ClientTypeConfidential, TokenEndpointAuthMethod: "client_secret_basic", ClientName: "Before",
+		ClientSecretHash: "secret-1", RegistrationAccessTokenHash: "rat-1",
+		RedirectURIs: []string{}, GrantTypes: []string{}, ResponseTypes: []string{}, Scopes: []string{},
+	}
+	require.NoError(t, s.SaveClient(ctx, client))
+
+	updated := *client
+	updated.ClientName = "After"
+	updated.RegistrationAccessTokenHash = "rat-2"
+	require.ErrorIs(t, s.UpdateClientRegistration(ctx, &updated, "rat-0", "secret-1"), storage.ErrInvalidClientCredentials)
+	require.ErrorIs(t, s.UpdateClientRegistration(ctx, &updated, "rat-1", "secret-0"), storage.ErrInvalidClientCredentials)
+	require.NoError(t, s.UpdateClientRegistration(ctx, &updated, "rat-1", "secret-1"))
+	require.ErrorIs(t, s.UpdateClientRegistration(ctx, client, "rat-1", "secret-1"), storage.ErrInvalidClientCredentials,
+		"a second update holding the old token must lose")
+
+	got, err := s.GetClient(ctx, "c")
+	require.NoError(t, err)
+	require.Equal(t, "After", got.ClientName)
+}

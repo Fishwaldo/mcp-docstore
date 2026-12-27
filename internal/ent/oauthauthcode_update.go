@@ -218,6 +218,20 @@ func (_u *OAuthAuthCodeUpdate) SetNillableUsed(v *bool) *OAuthAuthCodeUpdate {
 	return _u
 }
 
+// SetIdentityOnly sets the "identity_only" field.
+func (_u *OAuthAuthCodeUpdate) SetIdentityOnly(v bool) *OAuthAuthCodeUpdate {
+	_u.mutation.SetIdentityOnly(v)
+	return _u
+}
+
+// SetNillableIdentityOnly sets the "identity_only" field if the given value is not nil.
+func (_u *OAuthAuthCodeUpdate) SetNillableIdentityOnly(v *bool) *OAuthAuthCodeUpdate {
+	if v != nil {
+		_u.SetIdentityOnly(*v)
+	}
+	return _u
+}
+
 // Mutation returns the OAuthAuthCodeMutation object of the builder.
 func (_u *OAuthAuthCodeUpdate) Mutation() *OAuthAuthCodeMutation {
 	return _u.mutation
@@ -332,6 +346,9 @@ func (_u *OAuthAuthCodeUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.Used(); ok {
 		_spec.SetField(oauthauthcode.FieldUsed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.IdentityOnly(); ok {
+		_spec.SetField(oauthauthcode.FieldIdentityOnly, field.TypeBool, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -543,6 +560,20 @@ func (_u *OAuthAuthCodeUpdateOne) SetNillableUsed(v *bool) *OAuthAuthCodeUpdateO
 	return _u
 }
 
+// SetIdentityOnly sets the "identity_only" field.
+func (_u *OAuthAuthCodeUpdateOne) SetIdentityOnly(v bool) *OAuthAuthCodeUpdateOne {
+	_u.mutation.SetIdentityOnly(v)
+	return _u
+}
+
+// SetNillableIdentityOnly sets the "identity_only" field if the given value is not nil.
+func (_u *OAuthAuthCodeUpdateOne) SetNillableIdentityOnly(v *bool) *OAuthAuthCodeUpdateOne {
+	if v != nil {
+		_u.SetIdentityOnly(*v)
+	}
+	return _u
+}
+
 // Mutation returns the OAuthAuthCodeMutation object of the builder.
 func (_u *OAuthAuthCodeUpdateOne) Mutation() *OAuthAuthCodeMutation {
 	return _u.mutation
@@ -687,6 +718,9 @@ func (_u *OAuthAuthCodeUpdateOne) sqlSave(ctx context.Context) (_node *OAuthAuth
 	}
 	if value, ok := _u.mutation.Used(); ok {
 		_spec.SetField(oauthauthcode.FieldUsed, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.IdentityOnly(); ok {
+		_spec.SetField(oauthauthcode.FieldIdentityOnly, field.TypeBool, value)
 	}
 	_node = &OAuthAuthCode{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -36,6 +36,7 @@ func (OAuthAuthCode) Fields() []ent.Field {
 		field.Text("provider_token").Sensitive().Optional(),
 		field.Time("expires_at"),
 		field.Bool("used").Default(false),
+		field.Bool("identity_only").Default(false),
 	}
 }
 

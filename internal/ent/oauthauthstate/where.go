@@ -115,6 +115,26 @@ func Nonce(v string) predicate.OAuthAuthState {
 	return predicate.OAuthAuthState(sql.FieldEQ(FieldNonce, v))
 }
 
+// BrowserBinding applies equality check predicate on the "browser_binding" field. It's identical to BrowserBindingEQ.
+func BrowserBinding(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldBrowserBinding, v))
+}
+
+// ConsentApproved applies equality check predicate on the "consent_approved" field. It's identical to ConsentApprovedEQ.
+func ConsentApproved(v bool) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldConsentApproved, v))
+}
+
+// Prompt applies equality check predicate on the "prompt" field. It's identical to PromptEQ.
+func Prompt(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldPrompt, v))
+}
+
+// IdentityOnly applies equality check predicate on the "identity_only" field. It's identical to IdentityOnlyEQ.
+func IdentityOnly(v bool) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldIdentityOnly, v))
+}
+
 // ExpiresAt applies equality check predicate on the "expires_at" field. It's identical to ExpiresAtEQ.
 func ExpiresAt(v time.Time) predicate.OAuthAuthState {
 	return predicate.OAuthAuthState(sql.FieldEQ(FieldExpiresAt, v))
@@ -933,6 +953,186 @@ func NonceEqualFold(v string) predicate.OAuthAuthState {
 // NonceContainsFold applies the ContainsFold predicate on the "nonce" field.
 func NonceContainsFold(v string) predicate.OAuthAuthState {
 	return predicate.OAuthAuthState(sql.FieldContainsFold(FieldNonce, v))
+}
+
+// BrowserBindingEQ applies the EQ predicate on the "browser_binding" field.
+func BrowserBindingEQ(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldBrowserBinding, v))
+}
+
+// BrowserBindingNEQ applies the NEQ predicate on the "browser_binding" field.
+func BrowserBindingNEQ(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNEQ(FieldBrowserBinding, v))
+}
+
+// BrowserBindingIn applies the In predicate on the "browser_binding" field.
+func BrowserBindingIn(vs ...string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldIn(FieldBrowserBinding, vs...))
+}
+
+// BrowserBindingNotIn applies the NotIn predicate on the "browser_binding" field.
+func BrowserBindingNotIn(vs ...string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNotIn(FieldBrowserBinding, vs...))
+}
+
+// BrowserBindingGT applies the GT predicate on the "browser_binding" field.
+func BrowserBindingGT(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldGT(FieldBrowserBinding, v))
+}
+
+// BrowserBindingGTE applies the GTE predicate on the "browser_binding" field.
+func BrowserBindingGTE(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldGTE(FieldBrowserBinding, v))
+}
+
+// BrowserBindingLT applies the LT predicate on the "browser_binding" field.
+func BrowserBindingLT(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldLT(FieldBrowserBinding, v))
+}
+
+// BrowserBindingLTE applies the LTE predicate on the "browser_binding" field.
+func BrowserBindingLTE(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldLTE(FieldBrowserBinding, v))
+}
+
+// BrowserBindingContains applies the Contains predicate on the "browser_binding" field.
+func BrowserBindingContains(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldContains(FieldBrowserBinding, v))
+}
+
+// BrowserBindingHasPrefix applies the HasPrefix predicate on the "browser_binding" field.
+func BrowserBindingHasPrefix(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldHasPrefix(FieldBrowserBinding, v))
+}
+
+// BrowserBindingHasSuffix applies the HasSuffix predicate on the "browser_binding" field.
+func BrowserBindingHasSuffix(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldHasSuffix(FieldBrowserBinding, v))
+}
+
+// BrowserBindingIsNil applies the IsNil predicate on the "browser_binding" field.
+func BrowserBindingIsNil() predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldIsNull(FieldBrowserBinding))
+}
+
+// BrowserBindingNotNil applies the NotNil predicate on the "browser_binding" field.
+func BrowserBindingNotNil() predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNotNull(FieldBrowserBinding))
+}
+
+// BrowserBindingEqualFold applies the EqualFold predicate on the "browser_binding" field.
+func BrowserBindingEqualFold(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEqualFold(FieldBrowserBinding, v))
+}
+
+// BrowserBindingContainsFold applies the ContainsFold predicate on the "browser_binding" field.
+func BrowserBindingContainsFold(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldContainsFold(FieldBrowserBinding, v))
+}
+
+// ConsentApprovedEQ applies the EQ predicate on the "consent_approved" field.
+func ConsentApprovedEQ(v bool) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldConsentApproved, v))
+}
+
+// ConsentApprovedNEQ applies the NEQ predicate on the "consent_approved" field.
+func ConsentApprovedNEQ(v bool) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNEQ(FieldConsentApproved, v))
+}
+
+// UpstreamScopesIsNil applies the IsNil predicate on the "upstream_scopes" field.
+func UpstreamScopesIsNil() predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldIsNull(FieldUpstreamScopes))
+}
+
+// UpstreamScopesNotNil applies the NotNil predicate on the "upstream_scopes" field.
+func UpstreamScopesNotNil() predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNotNull(FieldUpstreamScopes))
+}
+
+// PromptEQ applies the EQ predicate on the "prompt" field.
+func PromptEQ(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldPrompt, v))
+}
+
+// PromptNEQ applies the NEQ predicate on the "prompt" field.
+func PromptNEQ(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNEQ(FieldPrompt, v))
+}
+
+// PromptIn applies the In predicate on the "prompt" field.
+func PromptIn(vs ...string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldIn(FieldPrompt, vs...))
+}
+
+// PromptNotIn applies the NotIn predicate on the "prompt" field.
+func PromptNotIn(vs ...string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNotIn(FieldPrompt, vs...))
+}
+
+// PromptGT applies the GT predicate on the "prompt" field.
+func PromptGT(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldGT(FieldPrompt, v))
+}
+
+// PromptGTE applies the GTE predicate on the "prompt" field.
+func PromptGTE(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldGTE(FieldPrompt, v))
+}
+
+// PromptLT applies the LT predicate on the "prompt" field.
+func PromptLT(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldLT(FieldPrompt, v))
+}
+
+// PromptLTE applies the LTE predicate on the "prompt" field.
+func PromptLTE(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldLTE(FieldPrompt, v))
+}
+
+// PromptContains applies the Contains predicate on the "prompt" field.
+func PromptContains(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldContains(FieldPrompt, v))
+}
+
+// PromptHasPrefix applies the HasPrefix predicate on the "prompt" field.
+func PromptHasPrefix(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldHasPrefix(FieldPrompt, v))
+}
+
+// PromptHasSuffix applies the HasSuffix predicate on the "prompt" field.
+func PromptHasSuffix(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldHasSuffix(FieldPrompt, v))
+}
+
+// PromptIsNil applies the IsNil predicate on the "prompt" field.
+func PromptIsNil() predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldIsNull(FieldPrompt))
+}
+
+// PromptNotNil applies the NotNil predicate on the "prompt" field.
+func PromptNotNil() predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNotNull(FieldPrompt))
+}
+
+// PromptEqualFold applies the EqualFold predicate on the "prompt" field.
+func PromptEqualFold(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEqualFold(FieldPrompt, v))
+}
+
+// PromptContainsFold applies the ContainsFold predicate on the "prompt" field.
+func PromptContainsFold(v string) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldContainsFold(FieldPrompt, v))
+}
+
+// IdentityOnlyEQ applies the EQ predicate on the "identity_only" field.
+func IdentityOnlyEQ(v bool) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldEQ(FieldIdentityOnly, v))
+}
+
+// IdentityOnlyNEQ applies the NEQ predicate on the "identity_only" field.
+func IdentityOnlyNEQ(v bool) predicate.OAuthAuthState {
+	return predicate.OAuthAuthState(sql.FieldNEQ(FieldIdentityOnly, v))
 }
 
 // ExpiresAtEQ applies the EQ predicate on the "expires_at" field.

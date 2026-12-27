@@ -33,6 +33,11 @@ func (OAuthAuthState) Fields() []ent.Field {
 		field.String("provider_state").Unique().NotEmpty(),
 		field.String("provider_code_verifier").Sensitive().NotEmpty(),
 		field.String("nonce").Optional(),
+		field.String("browser_binding").Sensitive().Optional(),
+		field.Bool("consent_approved").Default(false),
+		field.JSON("upstream_scopes", []string{}).Optional(),
+		field.String("prompt").Optional(),
+		field.Bool("identity_only").Default(false),
 		field.Time("expires_at"),
 	}
 }

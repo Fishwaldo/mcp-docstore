@@ -70,10 +70,8 @@ func registerClient(t *testing.T, addr, redirectURI, name string) (clientID, cli
 	return id, secret, m
 }
 
-// consentCSRFFieldRE extracts the CSRF token rendered into the consent page's hidden form
-// field; mirrors internal/oauthsrv/mount_test.go's csrfFieldRE (a private, unexported var in a
-// different package, so it is not reusable here).
-var consentCSRFFieldRE = regexp.MustCompile(`name="csrf" value="([0-9a-f]+)"`)
+// consentIDFieldRE extracts the pending request's ID from the consent page's hidden form field.
+var consentIDFieldRE = regexp.MustCompile(`name="consent_id" value="([A-Za-z0-9_-]+)"`)
 
 // publicHostRedirectTransport reroutes any request addressed to publicHost (the configured
 // public_url's hostname — a placeholder like "docs.example.com" that resolves nowhere in a
@@ -132,50 +130,42 @@ func newBrowser(t *testing.T, upstreamCAs *tls.Config, stopHost, publicHost, rea
 	}
 }
 
-// obtainAuthCode drives GET /oauth/authorize?query through the human consent gate (this
-// suite's client_ids are all dynamically registered third parties, so every one hits the
-// consent page — only the first-party BFF client_id bypasses it) and the upstream idptest
-// login, returning the authorization code and state captured off the final redirect to the
-// client's own redirect_uri. client's cookie jar carries both the ds_oauth_csrf cookie (set
-// when the consent page is rendered) and the ds_oauth_consent cookie (set once approved)
-// automatically; net/http's Client applies Jar cookies to every request in the chain, so no
-// cookie is threaded through by hand here.
-func obtainAuthCode(t *testing.T, client *http.Client, addr string, query url.Values) (code, state string) {
+// obtainAuthCode drives GET /oauth/authorize?query through the consent page, when one is shown,
+// and the upstream idptest login, returning the authorization code and state captured off the
+// final redirect to the client's own redirect_uri.
+func obtainAuthCode(t *testing.T, client *http.Client, query url.Values) (code, state string) {
 	t.Helper()
+	code, state, _ = authorize(t, client, query)
+	return code, state
+}
 
-	resp, err := client.Get("http://" + addr + "/oauth/authorize?" + query.Encode())
+// authorize is obtainAuthCode that also reports whether the consent page was shown. It starts at
+// the public https URL, as a browser would, because the AS's cookies are HTTPS-only.
+func authorize(t *testing.T, client *http.Client, query url.Values) (code, state string, consentShown bool) {
+	t.Helper()
+	authorizeURL := "https://" + client.Transport.(*publicHostRedirectTransport).publicHost + "/oauth/authorize"
+
+	resp, err := client.Get(authorizeURL + "?" + query.Encode())
 	require.NoError(t, err)
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
 
-	if resp.StatusCode == http.StatusOK && strings.Contains(string(body), `action="/oauth/consent"`) {
-		m := consentCSRFFieldRE.FindStringSubmatch(string(body))
-		require.Len(t, m, 2, "consent page must render a CSRF token; body=%s", body)
-
-		form := url.Values{
-			"authorize_query": {query.Encode()},
-			"csrf":            {m[1]},
-			"decision":        {"approve"},
-		}
-		req, err := http.NewRequest(http.MethodPost, "http://"+addr+"/oauth/consent", strings.NewReader(form.Encode()))
+	if m := consentIDFieldRE.FindStringSubmatch(string(body)); resp.StatusCode == http.StatusOK && m != nil {
+		consentShown = true
+		resp, err = client.PostForm(authorizeURL, url.Values{"consent_id": {m[1]}, "decision": {"approve"}})
 		require.NoError(t, err)
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-		resp, err = client.Do(req)
+		body, err = io.ReadAll(resp.Body)
 		require.NoError(t, err)
-		defer resp.Body.Close()
+		require.NoError(t, resp.Body.Close())
 	}
 
-	require.Equal(t, http.StatusFound, resp.StatusCode, "expected the final redirect back to the client's redirect_uri")
-	loc := resp.Header.Get("Location")
-	require.NotEmpty(t, loc, "redirect must carry a Location header")
-	u, err := url.Parse(loc)
+	require.Equal(t, http.StatusFound, resp.StatusCode, "expected the final redirect back to the client's redirect_uri: %s", body)
+	u, err := resp.Location()
 	require.NoError(t, err)
 	code = u.Query().Get("code")
-	state = u.Query().Get("state")
-	require.NotEmpty(t, code, "redirect Location must carry an authorization code: %s", loc)
-	return code, state
+	require.NotEmpty(t, code, "redirect Location must carry an authorization code: %s", u)
+	return code, u.Query().Get("state"), consentShown
 }
 
 // exchangeToken POSTs grant_type=authorization_code to /oauth/token, authenticating with HTTP
@@ -393,7 +383,7 @@ func TestOAuthConformance(t *testing.T) {
 			"openid profile email groups offline_access", mcpResource)
 
 		browser := newBrowser(t, upstreamTLS, loopbackHost, "docs.example.com", addr)
-		code, gotState := obtainAuthCode(t, browser, addr, query)
+		code, gotState := obtainAuthCode(t, browser, query)
 		require.Equal(t, "state-1-0123456789abcdef0123456789", gotState)
 
 		status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, mcpResource)
@@ -429,7 +419,7 @@ func TestOAuthConformance(t *testing.T) {
 		require.NotContains(t, query, "resource")
 
 		browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
-		code, _ := obtainAuthCode(t, browser, addr, query)
+		code, _ := obtainAuthCode(t, browser, query)
 
 		status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 		require.Equal(t, http.StatusOK, status, "token exchange failed: %v", tok)
@@ -448,7 +438,7 @@ func TestOAuthConformance(t *testing.T) {
 
 		query, verifier := authorizeQuery(clientID, redirectURI, "state-3-0123456789abcdef0123456789", "openid offline_access", "")
 		browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
-		code, _ := obtainAuthCode(t, browser, addr, query)
+		code, _ := obtainAuthCode(t, browser, query)
 
 		status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 		require.Equal(t, http.StatusOK, status, "first exchange must succeed: %v", tok)
@@ -473,7 +463,7 @@ func TestOAuthConformance(t *testing.T) {
 
 		query, verifier := authorizeQuery(clientID, redirectURI, "state-4-0123456789abcdef0123456789", "openid offline_access", "")
 		browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
-		code, _ := obtainAuthCode(t, browser, addr, query)
+		code, _ := obtainAuthCode(t, browser, query)
 
 		status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 		require.Equal(t, http.StatusOK, status, "%v", tok)
@@ -508,7 +498,7 @@ func TestOAuthConformance(t *testing.T) {
 
 		query, verifier := authorizeQuery(clientID, redirectURI, "state-5-0123456789abcdef0123456789", "openid", "")
 		browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
-		code, _ := obtainAuthCode(t, browser, addr, query)
+		code, _ := obtainAuthCode(t, browser, query)
 
 		status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 		require.Equal(t, http.StatusOK, status, "%v", tok)
@@ -533,7 +523,7 @@ func TestOAuthConformance(t *testing.T) {
 		clientID, clientSecret, _ := registerClient(t, addr, redirectURI, "Conformance Client 7")
 		query, verifier := authorizeQuery(clientID, redirectURI, "state-7-0123456789abcdef0123456789", "openid", "")
 		browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
-		code, _ := obtainAuthCode(t, browser, addr, query)
+		code, _ := obtainAuthCode(t, browser, query)
 		status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 		require.Equal(t, http.StatusOK, status, "%v", tok)
 		accessToken, _ := tok["access_token"].(string)
@@ -556,6 +546,104 @@ func TestOAuthConformance(t *testing.T) {
 		methods, _ := meta["code_challenge_methods_supported"].([]any)
 		require.Contains(t, methods, "S256")
 	})
+}
+
+// These boot their own servers because one server's per-IP rate limit is too small for them all.
+
+// TestConsentMemory: an approval is remembered for an https redirect, but only in that browser and
+// only for what was approved. A loopback redirect is never remembered, because any local
+// program could claim to be that client.
+func TestConsentMemory(t *testing.T) {
+	idp := idptest.New(t)
+	idp.User.Email = "user@acme.com"
+	addr := freeAddr(t)
+	stop := runServer(t, writeConfig(t, baseConfig(t, idp, addr, "")))
+	defer stop()
+	waitReady(t, addr)
+	upstreamTLS := &tls.Config{RootCAs: idp.RootCAs}
+
+	redirectURI := "https://" + conformanceRedirectURIHost + "/cb"
+	clientID, _, _ := registerClient(t, addr, redirectURI, "Web Client")
+	login := func(browser *http.Client, id, redirect, scope string) bool {
+		query, _ := authorizeQuery(id, redirect, "state-c-0123456789abcdef0123456789", scope, "")
+		_, _, shown := authorize(t, browser, query)
+		return shown
+	}
+
+	browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
+	require.True(t, login(browser, clientID, redirectURI, "openid"))
+	require.False(t, login(browser, clientID, redirectURI, "openid"), "the approval must be remembered")
+	require.True(t, login(browser, clientID, redirectURI, "openid profile email groups"), "asking for more must ask again")
+
+	other := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
+	require.True(t, login(other, clientID, redirectURI, "openid"))
+
+	const loopbackHost = "127.0.0.3"
+	loopbackURI := "http://" + loopbackHost + ":49153/cb"
+	loopbackID, _, _ := registerClient(t, addr, loopbackURI, "Native Client")
+	native := newBrowser(t, upstreamTLS, loopbackHost, "docs.example.com", addr)
+	require.True(t, login(native, loopbackID, loopbackURI, "openid"))
+	require.True(t, login(native, loopbackID, loopbackURI, "openid"))
+}
+
+// TestClientManagement: with RFC 7592, a client can read, update and delete its own registration, and a deleted
+// client can no longer refresh.
+func TestClientManagement(t *testing.T) {
+	idp := idptest.New(t)
+	idp.User.Email = "user@acme.com"
+	addr := freeAddr(t)
+	stop := runServer(t, writeConfig(t, baseConfig(t, idp, addr, "")))
+	defer stop()
+	waitReady(t, addr)
+	upstreamTLS := &tls.Config{RootCAs: idp.RootCAs}
+
+	redirectURI := "https://" + conformanceRedirectURIHost + "/cb-manage"
+	clientID, clientSecret, reg := registerClient(t, addr, redirectURI, "Managed Client")
+	manageURL, err := url.Parse(reg["registration_client_uri"].(string))
+	require.NoError(t, err)
+	token := reg["registration_access_token"].(string)
+	manage := func(method string, payload map[string]any) (int, map[string]any) {
+		body, err := json.Marshal(payload)
+		require.NoError(t, err)
+		req, err := http.NewRequest(method, "http://"+addr+manageURL.Path, bytes.NewReader(body))
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		resp, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		raw, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		var decoded map[string]any
+		_ = json.Unmarshal(raw, &decoded)
+		return resp.StatusCode, decoded
+	}
+
+	query, verifier := authorizeQuery(clientID, redirectURI, "state-m-0123456789abcdef0123456789", "openid offline_access", "")
+	browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, "docs.example.com", addr)
+	code, _ := obtainAuthCode(t, browser, query)
+	status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
+	require.Equal(t, http.StatusOK, status, "%v", tok)
+	refreshTok, _ := tok["refresh_token"].(string)
+	require.NotEmpty(t, refreshTok)
+
+	status, body := manage(http.MethodPut, map[string]any{
+		"client_id": clientID, "client_name": "Renamed Client", "redirect_uris": []string{redirectURI},
+		"token_endpoint_auth_method": reg["token_endpoint_auth_method"],
+	})
+	require.Equal(t, http.StatusOK, status, "%v", body)
+	if rotated, ok := body["registration_access_token"].(string); ok && rotated != "" {
+		token = rotated
+	}
+	status, body = manage(http.MethodGet, nil)
+	require.Equal(t, http.StatusOK, status, "%v", body)
+	require.Equal(t, "Renamed Client", body["client_name"])
+
+	status, body = manage(http.MethodDelete, nil)
+	require.Equal(t, http.StatusNoContent, status, "%v", body)
+	status, body = refreshToken(t, addr, clientID, clientSecret, refreshTok)
+	require.GreaterOrEqual(t, status, 400, "a deleted client must not refresh: %v", body)
+	require.Less(t, status, 500, "%v", body)
 }
 
 // TestOAuthConformanceRegistrationAllowlist boots a second, independent server with
@@ -612,7 +700,7 @@ func TestOAuthConformanceRegistrationAllowlist(t *testing.T) {
 
 // webSPAClientID is the seeded first-party web SPA client (internal/oauthsrv.SeedWebClient),
 // a PUBLIC client (no secret, token_endpoint_auth_method "none") whose sole redirect URI is
-// "{public_url}/auth/callback" and which consentGate exempts from the human approval page.
+// "{public_url}/auth/callback" and which is exempt from the human approval page.
 const webSPAClientID = "docstore-web"
 
 // apiGET performs a GET against addr+path, attaching an Authorization: Bearer header only when
@@ -715,7 +803,7 @@ func TestSPAAndAPIConformance(t *testing.T) {
 		require.NotContains(t, query, "resource")
 
 		browser := newBrowserStopAtPath(t, upstreamTLS, publicHost, "/auth/callback", addr)
-		code, gotState := obtainAuthCode(t, browser, addr, query)
+		code, gotState := obtainAuthCode(t, browser, query)
 		require.Equal(t, "state-8-0123456789abcdef0123456789", gotState)
 
 		status, tok := exchangeToken(t, addr, webSPAClientID, "", code, redirectURI, verifier, "")
@@ -759,7 +847,7 @@ func TestSPAAndAPIConformance(t *testing.T) {
 		clientID, clientSecret, _ := registerClient(t, addr, redirectURI, "Conformance Client 9")
 		query, verifier := authorizeQuery(clientID, redirectURI, "state-9-0123456789abcdef0123456789", "openid", "")
 		browser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, publicHost, addr)
-		code, _ := obtainAuthCode(t, browser, addr, query)
+		code, _ := obtainAuthCode(t, browser, query)
 		exStatus, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 		require.Equal(t, http.StatusOK, exStatus, "%v", tok)
 		accessToken, _ := tok["access_token"].(string)
@@ -781,7 +869,7 @@ func TestSPAAndAPIConformance(t *testing.T) {
 		tlClientID, tlClientSecret, _ := registerClient(t, addr, tlRedirectURI, "Conformance Client 9b")
 		tlQuery, tlVerifier := authorizeQuery(tlClientID, tlRedirectURI, "state-9b-0123456789abcdef0123456789", "openid", "")
 		tlBrowser := newBrowser(t, upstreamTLS, conformanceRedirectURIHost, publicHost, addr)
-		tlCode, _ := obtainAuthCode(t, tlBrowser, addr, tlQuery)
+		tlCode, _ := obtainAuthCode(t, tlBrowser, tlQuery)
 		tlExStatus, tlTok := exchangeToken(t, addr, tlClientID, tlClientSecret, tlCode, tlRedirectURI, tlVerifier, "")
 		require.Equal(t, http.StatusOK, tlExStatus, "%v", tlTok)
 		tenantlessToken, _ := tlTok["access_token"].(string)
@@ -804,7 +892,7 @@ func TestSPAAndAPIConformance(t *testing.T) {
 		query, verifier := authorizeQuery(clientID, redirectURI, "state-10-0123456789abcdef0123456789",
 			"openid profile email groups", "")
 		browser := newBrowser(t, upstreamTLS, loopbackHost, publicHost, addr)
-		code, _ := obtainAuthCode(t, browser, addr, query)
+		code, _ := obtainAuthCode(t, browser, query)
 
 		status, tok := exchangeToken(t, addr, clientID, clientSecret, code, redirectURI, verifier, "")
 		require.Equal(t, http.StatusOK, status, "%v", tok)

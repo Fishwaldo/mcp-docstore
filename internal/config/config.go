@@ -59,10 +59,8 @@ type OIDC struct {
 	// upstream to issue a refresh token; without it token refresh cannot work and the AS
 	// falls back to full re-authentication when its cached provider token lapses.
 	Scopes []string `mapstructure:"scopes"`
-	// AllowPrivateIP permits the upstream issuer/discovery/token endpoints to resolve to
-	// RFC-1918 or loopback addresses, relaxing the default SSRF protection. Only set this
-	// for an internal IdP reachable solely on a private network; doing so is logged as a
-	// warning at startup.
+	// AllowPrivateIP no longer has any effect: mcp-oauth always reaches an upstream IdP on a
+	// private or loopback address. The key is kept so existing configs that set it still load.
 	AllowPrivateIP bool `mapstructure:"allow_private_ip"`
 	// RootCA, when set, is a PEM file path of additional CA certificates trusted for the
 	// upstream IdP's TLS connections (discovery, token, JWKS). Use for an internal IdP
@@ -98,10 +96,6 @@ type OAuth struct {
 	// TrustedProxyCount is the number of trusted proxy hops to peel off forwarding headers
 	// when TrustProxy is true. Default 1.
 	TrustedProxyCount int `mapstructure:"trusted_proxy_count"`
-	// CookieSecure marks the authorization server's consent cookie as Secure (HTTPS-only).
-	// It is a pointer so an unset value defaults to true (secure by default); set it to
-	// false only to opt out for local plain-HTTP development.
-	CookieSecure *bool `mapstructure:"cookie_secure"`
 	// SweepInterval is how often expired rows (authorization codes/states, refresh tokens,
 	// revoked JTIs, cached provider tokens/userinfo, aged-out revoked refresh-token families)
 	// are purged from the OAuth store. Default 1h.
@@ -208,10 +202,6 @@ func (c *Config) normalize() {
 func (c *Config) applyDefaults() {
 	if c.OAuth.SweepInterval <= 0 {
 		c.OAuth.SweepInterval = time.Hour
-	}
-	if c.OAuth.CookieSecure == nil {
-		secure := true
-		c.OAuth.CookieSecure = &secure
 	}
 	if c.OAuth.EnableClientManagement == nil {
 		on := true
