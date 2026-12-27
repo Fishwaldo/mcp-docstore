@@ -96,7 +96,7 @@ export default function SharesPanel({ projectId }: { projectId: string }) {
         value={principal}
         onChange={(e) => setPrincipal(e.target.value)}
         placeholder={kind === "user" ? "Email address" : "Group name"}
-        className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+        className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
       />
 
       <div className="flex items-center gap-2">

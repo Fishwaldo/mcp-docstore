@@ -192,11 +192,11 @@ export default function ProjectView() {
         </div>
       ) : (
         <>
-          <h1 className="text-2xl font-bold text-foreground break-words mb-2">
+          <h1 className="text-2xl font-bold text-foreground wrap-break-word mb-2">
             {project.name}
           </h1>
           {project.description && (
-            <p className="text-sm text-muted-foreground mb-4 break-words">
+            <p className="text-sm text-muted-foreground mb-4 wrap-break-word">
               {project.description}
             </p>
           )}
