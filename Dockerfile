@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stage 1: build the web SPA
-FROM node:22 AS web
+FROM node:26 AS web
 WORKDIR /src
 COPY web/ ./web/
 WORKDIR /src/web
@@ -12,7 +12,7 @@ RUN npm run build
 # Stage 2: build the Go binary
 # Build on the native build platform and cross-compile to the target arch
 # (CGO is off — modernc.org/sqlite is pure Go — so no QEMU is needed to build).
-FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
 
 COPY go.mod go.sum ./
