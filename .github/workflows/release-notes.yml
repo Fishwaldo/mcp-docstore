@@ -95,5 +95,5 @@ jobs:
                  gh release edit "${{ steps.resolve.outputs.tag }}" --notes-file release-notes.md
           claude_args: |
             --model claude-sonnet-4-6
-            --max-turns 15
+            --max-turns 40
             --allowedTools "Bash(git:*),Bash(gh:*),Read,Write,Edit"
