@@ -81,8 +81,8 @@ jobs:
           prompt: |
             Write release notes for git tag ${{ steps.resolve.outputs.tag }} of this repository, then publish them.
 
-            1. Find the previous tag:
-                 prev=$(git describe --tags --abbrev=0 "${{ steps.resolve.outputs.tag }}^" 2>/dev/null)
+            1. Find the previous tag (for a final release this skips release candidates):
+                 prev=$(git describe --tags --abbrev=0 ${{ !contains(steps.resolve.outputs.tag, '-') && '--exclude "*-*"' || '' }} "${{ steps.resolve.outputs.tag }}^" 2>/dev/null)
                If there is no previous tag, treat the range as the whole history.
             2. Inspect what changed between $prev and ${{ steps.resolve.outputs.tag }}:
                  git log --no-merges --pretty=format:'%s' "$prev..${{ steps.resolve.outputs.tag }}"
