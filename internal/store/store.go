@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -71,7 +72,7 @@ func Open(driver, dsn string, opts ...Option) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	db, err := sql.Open(sqlD, dsn)
+	db, err := openDB(sqlD, dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
@@ -89,6 +90,24 @@ func Open(driver, dsn string, opts ...Option) (*Store, error) {
 		o(s)
 	}
 	return s, nil
+}
+
+// sqliteDefaults makes a sqlite connection wait for a lock instead of failing at once with
+// "database is locked". Transactions take the write lock when they begin, because sqlite does
+// not wait when one that has already read tries to write. The driver applies _busy_timeout
+// before any _pragma, and uses the first value of a repeated parameter, so a value in the
+// configured DSN wins.
+const sqliteDefaults = "_busy_timeout=5000&_txlock=immediate"
+
+func openDB(sqlDriver, dsn string) (*sql.DB, error) {
+	if sqlDriver == "sqlite" {
+		sep := "?"
+		if strings.Contains(dsn, "?") {
+			sep = "&"
+		}
+		dsn += sep + sqliteDefaults
+	}
+	return sql.Open(sqlDriver, dsn)
 }
 
 // Pool limits for a networked database server. The server, or a NAT or proxy between it and
